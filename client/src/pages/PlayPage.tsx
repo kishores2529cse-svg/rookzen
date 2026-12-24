@@ -1,0 +1,654 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Chess } from 'chess.js';
+import {
+  Cpu,
+  Download,
+  Flag,
+  FlipVertical2,
+  RotateCcw,
+  Users,
+} from 'lucide-react';
+import {
+  BOT_LEVELS,
+  STARTING_FEN,
+  TIME_CONTROLS,
+  applyMoveToClock,
+  computeCapturedPieces,
+  computeEffectiveClocks,
+  detectDrawOrMate,
+  formatPgnWithHeaders,
+  formatTermination,
+  getBotLevel,
+  type Color,
+  type GameResult,
+  type GameTermination,
+  type Orientation,
+  type PromotionPiece,
+  type TimeControl,
+} from '@rookzen/shared';
+import { ChessBoardView, type Premove } from '../components/chess/ChessBoardView';
+import { PlayerBar } from '../components/chess/PlayerBar';
+import { MoveList } from '../components/chess/MoveList';
+import { StockfishEngine } from '../lib/stockfish';
+import { playChessSound } from '../lib/sound';
+import { downloadTextFile } from '../lib/pgn';
+import { usePrefsStore } from '../stores/usePrefsStore';
+
+type OpponentMode = 'computer' | 'local';
+
+interface LocalEndState {
+  result: GameResult;
+  termination: GameTermination;
+}
+
+export function PlayPage() {
+  const soundEnabled = usePrefsStore((s) => s.soundEnabled);
+  const showCoordinates = usePrefsStore((s) => s.showCoordinates);
+  const premovesEnabled = usePrefsStore((s) => s.premovesEnabled);
+
+  const [mode, setMode] = useState<OpponentMode>('computer');
+  const [botLevel, setBotLevel] = useState<number>(3);
+  const [playerSideChoice, setPlayerSideChoice] = useState<'white' | 'black' | 'random'>('white');
+  const [selectedTc, setSelectedTc] = useState<TimeControl['label']>('5+0');
+  const [useClock, setUseClock] = useState<boolean>(true);
+
+  const [playerColor, setPlayerColor] = useState<Color>('w');
+  const [orientation, setOrientation] = useState<Orientation>('white');
+  const [gameStarted, setGameStarted] = useState<boolean>(true);
+  const [thinking, setThinking] = useState<boolean>(false);
+
+  const chessRef = useRef(new Chess());
+  const engineRef = useRef<StockfishEngine | null>(null);
+  const [fen, setFen] = useState<string>(STARTING_FEN);
+  const [movesSan, setMovesSan] = useState<string[]>([]);
+  const [fens, setFens] = useState<string[]>([STARTING_FEN]);
+  const [lastMoves, setLastMoves] = useState<Array<{ from: string; to: string } | null>>([null]);
+  const [viewPly, setViewPly] = useState<number>(0);
+  const [endState, setEndState] = useState<LocalEndState | null>(null);
+  const [premove, setPremove] = useState<Premove | null>(null);
+
+  const tc = useMemo(
+    () => TIME_CONTROLS.find((t) => t.label === selectedTc) ?? TIME_CONTROLS[2],
+    [selectedTc],
+  );
+
+  // Clock state stored as authoritative base + turnStartedAt
+  const [clockBase, setClockBase] = useState({
+    whiteTimeMs: tc.initialMs,
+    blackTimeMs: tc.initialMs,
+    turnStartedAtMs: null as number | null,
+  });
+  const [displayClocks, setDisplayClocks] = useState({
+    whiteTimeMs: tc.initialMs,
+    blackTimeMs: tc.initialMs,
+  });
+  const lastTickSecRef = useRef<number>(-1);
+
+  useEffect(() => {
+    document.title = 'Play vs Computer — RookZen';
+  }, []);
+
+  useEffect(() => {
+    const engine = new StockfishEngine();
+    engineRef.current = engine;
+    return () => {
+      engine.dispose();
+      engineRef.current = null;
+    };
+  }, []);
+
+  const currentBot = useMemo(() => getBotLevel(botLevel), [botLevel]);
+  const isViewingHistory = viewPly < movesSan.length;
+  const displayedFen = fens[viewPly] ?? fen;
+  const displayedLastMove = lastMoves[viewPly] ?? null;
+
+  const captured = useMemo(() => computeCapturedPieces(displayedFen), [displayedFen]);
+
+  const finishGame = useCallback(
+    (result: GameResult, termination: GameTermination) => {
+      engineRef.current?.cancel();
+      setThinking(false);
+      setPremove(null);
+      setEndState({ result, termination });
+      playChessSound('gameEnd', soundEnabled);
+    },
+    [soundEnabled],
+  );
+
+  const executeMove = useCallback(
+    (move: { from: string; to: string; promotion?: PromotionPiece }): boolean => {
+      if (endState) return false;
+      const chess = chessRef.current;
+      const plyBefore = chess.history().length;
+      const turnBefore = chess.turn();
+
+      let applied;
+      try {
+        applied = chess.move({
+          from: move.from,
+          to: move.to,
+          promotion: move.promotion,
+        });
+      } catch {
+        return false;
+      }
+      if (!applied) return false;
+
+      if (useClock) {
+        const now = Date.now();
+        const updated = applyMoveToClock(
+          {
+            whiteTimeMs: clockBase.whiteTimeMs,
+            blackTimeMs: clockBase.blackTimeMs,
+            turn: turnBefore,
+            turnStartedAtMs: clockBase.turnStartedAtMs,
+            incrementMs: tc.incrementMs,
+            plyCount: plyBefore,
+            status: 'active',
+          },
+          now,
+        );
+        if (updated.flagged) {
+          setClockBase({
+            whiteTimeMs: updated.whiteTimeMs,
+            blackTimeMs: updated.blackTimeMs,
+            turnStartedAtMs: null,
+          });
+          setDisplayClocks({
+            whiteTimeMs: updated.whiteTimeMs,
+            blackTimeMs: updated.blackTimeMs,
+          });
+          chess.undo();
+          finishGame(turnBefore === 'w' ? '0-1' : '1-0', 'timeout');
+          return false;
+        }
+        setClockBase({
+          whiteTimeMs: updated.whiteTimeMs,
+          blackTimeMs: updated.blackTimeMs,
+          turnStartedAtMs: updated.nextTurnStartedAtMs,
+        });
+        setDisplayClocks({
+          whiteTimeMs: updated.whiteTimeMs,
+          blackTimeMs: updated.blackTimeMs,
+        });
+      }
+
+      const nextFen = chess.fen();
+      const nextPly = plyBefore + 1;
+      setFen(nextFen);
+      setMovesSan((prev) => [...prev, applied.san]);
+      setFens((prev) => [...prev, nextFen]);
+      setLastMoves((prev) => [...prev, { from: applied.from, to: applied.to }]);
+      setViewPly(nextPly);
+
+      const gameOver = detectDrawOrMate(chess);
+      if (gameOver) {
+        finishGame(gameOver.result, gameOver.termination);
+      } else if (chess.inCheck()) {
+        playChessSound('check', soundEnabled);
+      } else if (applied.isKingsideCastle() || applied.isQueensideCastle()) {
+        playChessSound('castle', soundEnabled);
+      } else if (applied.captured || applied.isEnPassant()) {
+        playChessSound('capture', soundEnabled);
+      } else {
+        playChessSound('move', soundEnabled);
+      }
+
+      return true;
+    },
+    [endState, useClock, clockBase, tc.incrementMs, soundEnabled, finishGame],
+  );
+
+  // Clock ticker loop
+  useEffect(() => {
+    if (!useClock || !gameStarted || endState || movesSan.length === 0 || clockBase.turnStartedAtMs === null) {
+      return;
+    }
+
+    const id = window.setInterval(() => {
+      const turn = chessRef.current.turn();
+      const eff = computeEffectiveClocks(
+        {
+          whiteTimeMs: clockBase.whiteTimeMs,
+          blackTimeMs: clockBase.blackTimeMs,
+          turn,
+          turnStartedAtMs: clockBase.turnStartedAtMs,
+          incrementMs: tc.incrementMs,
+          plyCount: movesSan.length,
+          status: 'active',
+        },
+        Date.now(),
+      );
+      setDisplayClocks({ whiteTimeMs: eff.whiteTimeMs, blackTimeMs: eff.blackTimeMs });
+
+      const activeMs = turn === 'w' ? eff.whiteTimeMs : eff.blackTimeMs;
+      if (activeMs > 0 && activeMs <= 10_000) {
+        const sec = Math.floor(activeMs / 1000);
+        if (sec !== lastTickSecRef.current) {
+          lastTickSecRef.current = sec;
+          playChessSound('tick', soundEnabled);
+        }
+      }
+
+      if (eff.flagged) {
+        window.clearInterval(id);
+        finishGame(eff.flagged === 'w' ? '0-1' : '1-0', 'timeout');
+      }
+    }, 100);
+
+    return () => window.clearInterval(id);
+  }, [useClock, gameStarted, endState, movesSan.length, clockBase, tc.incrementMs, soundEnabled, finishGame]);
+
+  // Execute queued premove as soon as it becomes the player's turn
+  useEffect(() => {
+    if (
+      mode !== 'computer' ||
+      !premove ||
+      endState ||
+      chessRef.current.turn() !== playerColor
+    ) {
+      return;
+    }
+    const pm = premove;
+    setPremove(null);
+    const id = window.setTimeout(() => {
+      executeMove(pm);
+    }, 40);
+    return () => window.clearTimeout(id);
+  }, [fen, mode, premove, endState, playerColor, executeMove]);
+
+  // Trigger Stockfish move when it's the bot's turn
+  useEffect(() => {
+    if (mode !== 'computer' || !gameStarted || endState) return;
+    if (chessRef.current.turn() === playerColor) return;
+
+    let cancelled = false;
+    setThinking(true);
+    const currentFen = chessRef.current.fen();
+
+    const timer = window.setTimeout(async () => {
+      const choice = await engineRef.current?.chooseMove(currentFen, botLevel);
+      if (cancelled || !choice) {
+        if (!cancelled) setThinking(false);
+        return;
+      }
+      setThinking(false);
+      executeMove({
+        from: choice.from,
+        to: choice.to,
+        promotion: choice.promotion as PromotionPiece | undefined,
+      });
+    }, 220);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      setThinking(false);
+    };
+  }, [fen, mode, gameStarted, endState, playerColor, botLevel, executeMove]);
+
+  // Keyboard arrow navigation for move history
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (e.key === 'ArrowLeft') setViewPly((p) => Math.max(0, p - 1));
+      else if (e.key === 'ArrowRight') setViewPly((p) => Math.min(movesSan.length, p + 1));
+      else if (e.key === 'ArrowUp') setViewPly(0);
+      else if (e.key === 'ArrowDown') setViewPly(movesSan.length);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [movesSan.length]);
+
+  const startNewGame = useCallback(
+    (overrideTc?: TimeControl) => {
+      const targetTc = overrideTc ?? tc;
+      engineRef.current?.cancel();
+      chessRef.current.reset();
+      const chosenColor: Color =
+        playerSideChoice === 'random'
+          ? Math.random() < 0.5
+            ? 'w'
+            : 'b'
+          : playerSideChoice === 'white'
+            ? 'w'
+            : 'b';
+
+      setPlayerColor(chosenColor);
+      setOrientation(chosenColor === 'w' ? 'white' : 'black');
+      setFen(STARTING_FEN);
+      setMovesSan([]);
+      setFens([STARTING_FEN]);
+      setLastMoves([null]);
+      setViewPly(0);
+      setEndState(null);
+      setPremove(null);
+      setThinking(false);
+      setClockBase({
+        whiteTimeMs: targetTc.initialMs,
+        blackTimeMs: targetTc.initialMs,
+        turnStartedAtMs: null,
+      });
+      setDisplayClocks({
+        whiteTimeMs: targetTc.initialMs,
+        blackTimeMs: targetTc.initialMs,
+      });
+      lastTickSecRef.current = -1;
+      setGameStarted(true);
+      playChessSound('start', soundEnabled);
+    },
+    [tc, playerSideChoice, soundEnabled],
+  );
+
+  const handleDownloadPgn = () => {
+    const pgn = formatPgnWithHeaders({
+      whiteName:
+        mode === 'computer' && playerColor === 'b'
+          ? `${currentBot.name} (Bot)`
+          : 'You',
+      blackName:
+        mode === 'computer' && playerColor === 'w'
+          ? `${currentBot.name} (Bot)`
+          : mode === 'computer'
+            ? 'You'
+            : 'Player 2',
+      whiteRating:
+        mode === 'computer' && playerColor === 'b' ? currentBot.approxRating : undefined,
+      blackRating:
+        mode === 'computer' && playerColor === 'w' ? currentBot.approxRating : undefined,
+      result: endState?.result ?? '*',
+      timeControlLabel: tc.label,
+      initialSeconds: Math.round(tc.initialMs / 1000),
+      incrementSeconds: Math.round(tc.incrementMs / 1000),
+      movesSan,
+      termination: endState?.termination ?? null,
+    });
+    downloadTextFile(`rookzen-${mode}-${Date.now()}.pgn`, pgn);
+  };
+
+  const turn = chessRef.current.turn();
+  const topColor: Color = orientation === 'white' ? 'b' : 'w';
+  const bottomColor: Color = orientation === 'white' ? 'w' : 'b';
+
+  const getPlayerInfo = (color: Color) => {
+    const isBotSlot = mode === 'computer' && color !== playerColor;
+    return {
+      name: isBotSlot
+        ? currentBot.name
+        : mode === 'local'
+          ? color === 'w'
+            ? 'White'
+            : 'Black'
+          : 'You',
+      rating: isBotSlot ? currentBot.approxRating : null,
+      isBot: isBotSlot,
+      subtitle: isBotSlot && thinking ? 'Thinking…' : undefined,
+      capturedPieces: color === 'w' ? captured.whiteCaptured : captured.blackCaptured,
+      materialAdvantage:
+        color === 'w'
+          ? Math.max(0, captured.materialDiff)
+          : Math.max(0, -captured.materialDiff),
+      capturedColor: (color === 'w' ? 'b' : 'w') as Color,
+      timeMs: useClock
+        ? color === 'w'
+          ? displayClocks.whiteTimeMs
+          : displayClocks.blackTimeMs
+        : null,
+      clockActive: useClock && !endState && movesSan.length > 0 && turn === color,
+    };
+  };
+
+  const top = getPlayerInfo(topColor);
+  const bottom = getPlayerInfo(bottomColor);
+
+  const playableColor: Color | 'both' | null = endState
+    ? null
+    : mode === 'local'
+      ? 'both'
+      : playerColor;
+
+  return (
+    <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-4 sm:py-6">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 lg:gap-6 items-start">
+        <div className="mx-auto w-full max-w-[600px]">
+          <PlayerBar {...top} />
+
+          <div className="relative">
+            <ChessBoardView
+              fen={displayedFen}
+              orientation={orientation}
+              playableColor={playableColor}
+              lastMove={displayedLastMove}
+              showCoordinates={showCoordinates}
+              premovesEnabled={premovesEnabled && mode === 'computer'}
+              premove={premove}
+              onPremoveChange={setPremove}
+              onMove={executeMove}
+              isViewingHistory={isViewingHistory}
+              boardId="play-board"
+            />
+          </div>
+
+          <PlayerBar {...bottom} />
+
+          {isViewingHistory && (
+            <div className="mt-1 flex items-center justify-between rounded-[8px] border border-line bg-card px-3 py-1.5 text-xs text-ink-2">
+              <span>Viewing move {viewPly} of {movesSan.length}</span>
+              <button
+                type="button"
+                onClick={() => setViewPly(movesSan.length)}
+                className="font-medium text-accent hover:underline"
+              >
+                Return to live
+              </button>
+            </div>
+          )}
+        </div>
+
+        <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-20 lg:max-h-[calc(100dvh-104px)]">
+          <div className="border-b border-line p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <h1 className="text-[15px] font-medium text-ink">
+                {mode === 'computer' ? 'Play vs computer' : 'Pass and play'}
+              </h1>
+              <span className="text-[11px] font-mono text-ink-3">Offline ready</span>
+            </div>
+
+            <div className="grid grid-cols-2 gap-1.5 rounded-[9px] bg-deep p-1 border border-line">
+              <button
+                type="button"
+                onClick={() => setMode('computer')}
+                className={[
+                  'inline-flex items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-medium transition-colors',
+                  mode === 'computer' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink-2',
+                ].join(' ')}
+              >
+                <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Computer
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('local')}
+                className={[
+                  'inline-flex items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-medium transition-colors',
+                  mode === 'local' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink-2',
+                ].join(' ')}
+              >
+                <Users className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Local board
+              </button>
+            </div>
+
+            {mode === 'computer' && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between text-xs text-ink-2">
+                  <span>Stockfish level {botLevel}</span>
+                  <span className="font-mono tabular-nums text-ink-3">
+                    {currentBot.name} ({currentBot.approxRating})
+                  </span>
+                </div>
+                <div className="grid grid-cols-6 gap-1">
+                  {BOT_LEVELS.map((b) => (
+                    <button
+                      key={b.level}
+                      type="button"
+                      onClick={() => setBotLevel(b.level)}
+                      aria-label={`Level ${b.level}: ${b.name} (${b.approxRating})`}
+                      className={[
+                        'rounded-[6px] py-1.5 font-mono text-xs border transition-colors',
+                        botLevel === b.level
+                          ? 'bg-accent border-accent text-accent-ink font-medium'
+                          : 'bg-deep border-line text-ink-2 hover:border-line-strong hover:text-ink',
+                      ].join(' ')}
+                    >
+                      {b.level}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-[11px] text-ink-3 leading-snug">{currentBot.description}</p>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <div className="flex items-center gap-1 flex-wrap">
+                {TIME_CONTROLS.map((item) => (
+                  <button
+                    key={item.label}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTc(item.label);
+                      if (movesSan.length === 0) {
+                        setClockBase({
+                          whiteTimeMs: item.initialMs,
+                          blackTimeMs: item.initialMs,
+                          turnStartedAtMs: null,
+                        });
+                        setDisplayClocks({
+                          whiteTimeMs: item.initialMs,
+                          blackTimeMs: item.initialMs,
+                        });
+                      }
+                    }}
+                    className={[
+                      'rounded-[6px] px-2 py-1 font-mono text-[11px] tabular-nums border transition-colors',
+                      selectedTc === item.label
+                        ? 'bg-raised border-line-strong text-ink font-medium'
+                        : 'bg-deep border-line text-ink-3 hover:text-ink-2',
+                    ].join(' ')}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+              <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2 shrink-0 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={useClock}
+                  onChange={(e) => setUseClock(e.target.checked)}
+                  className="accent-[var(--rz-accent)]"
+                />
+                Clock
+              </label>
+            </div>
+
+            {mode === 'computer' && (
+              <div className="grid grid-cols-3 gap-1">
+                {(['white', 'random', 'black'] as const).map((side) => (
+                  <button
+                    key={side}
+                    type="button"
+                    onClick={() => setPlayerSideChoice(side)}
+                    className={[
+                      'rounded-[6px] py-1 text-xs capitalize border transition-colors',
+                      playerSideChoice === side
+                        ? 'bg-raised border-line-strong text-ink font-medium'
+                        : 'bg-deep border-line text-ink-3 hover:text-ink-2',
+                    ].join(' ')}
+                  >
+                    {side}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {endState && (
+            <div className="border-b border-line bg-accent-soft px-4 py-3 flex items-center justify-between gap-2">
+              <div>
+                <p className="text-sm font-medium text-ink">
+                  {endState.result === '1/2-1/2'
+                    ? 'Draw'
+                    : endState.result === '1-0'
+                      ? 'White wins'
+                      : 'Black wins'}
+                </p>
+                <p className="text-xs text-ink-2">{formatTermination(endState.termination)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => startNewGame()}
+                className="rz-btn-primary rounded-[8px] px-3 py-1.5 text-xs font-medium"
+              >
+                New game
+              </button>
+            </div>
+          )}
+
+          <div className="flex-1 min-h-[160px] max-h-[300px] lg:max-h-none flex flex-col">
+            <MoveList
+              movesSan={movesSan}
+              viewPly={viewPly}
+              onSelectPly={setViewPly}
+            />
+          </div>
+
+          <div className="border-t border-line p-3 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => startNewGame()}
+              className="rz-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-[8px] py-2 text-xs font-medium"
+            >
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              New game
+            </button>
+            <button
+              type="button"
+              onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
+              title="Flip board"
+              aria-label="Flip board"
+              className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2"
+            >
+              <FlipVertical2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            <button
+              type="button"
+              onClick={handleDownloadPgn}
+              disabled={movesSan.length === 0}
+              title="Download PGN"
+              aria-label="Download PGN"
+              className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2"
+            >
+              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+            </button>
+            {!endState && movesSan.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  finishGame(
+                    (mode === 'computer' ? playerColor : turn) === 'w' ? '0-1' : '1-0',
+                    'resignation',
+                  )
+                }
+                title="Resign"
+                aria-label="Resign game"
+                className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2 text-danger"
+              >
+                <Flag className="w-3.5 h-3.5" strokeWidth={1.5} />
+              </button>
+            )}
+          </div>
+        </aside>
+      </div>
+    </main>
+  );
+}

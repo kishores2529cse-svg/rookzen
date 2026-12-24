@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>RookZen — Play chess online in seconds</title>
+    <meta
+      name="description"
+      content="Start a real-time multiplayer chess game in under 10 seconds with no signup. Invite a friend with one link or play Stockfish offline as an installable PWA."
+    />
+    <meta name="theme-color" content="#171819" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="RookZen — Play chess online in seconds" />
+    <meta
+      property="og:description"
+      content="Calm, fast real-time chess. No signup required to start a game, invite links, Glicko-2 ratings, and offline play against Stockfish."
+    />
+    <meta property="og:site_name" content="RookZen" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="RookZen — Play chess online in seconds" />
+    <meta
+      name="twitter:description"
+      content="Play a friend with one link or challenge Stockfish offline."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('rookzen:theme');
+          var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+          document.documentElement.classList.toggle('dark', theme === 'dark');
+          document.documentElement.classList.toggle('light', theme === 'light');
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#171819' : '#f5f3ee');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
