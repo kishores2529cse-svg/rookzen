@@ -1,0 +1,5 @@
+{
+  "worker": "/stockfish/stockfish-19-lite-single.js",
+  "wasm": "/stockfish/stockfish-19-lite-single.wasm",
+  "license": "GPL-3.0"
+}

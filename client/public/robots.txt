@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /game/
+Sitemap: https://rookzen.vercel.app/sitemap.xml
