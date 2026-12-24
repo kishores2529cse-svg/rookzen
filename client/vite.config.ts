@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'robots.txt', 'sitemap.xml'],
+      includeAssets: ['favicon.svg', 'icons/*.png', 'images/*.jpg', 'robots.txt', 'sitemap.xml'],
       manifest: {
         name: 'RookZen — Calm, fast online chess',
         short_name: 'RookZen',

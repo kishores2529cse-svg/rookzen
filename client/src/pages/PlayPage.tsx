@@ -22,6 +22,7 @@ import {
   type Color,
   type GameResult,
   type GameTermination,
+  type MatchAnalysisResult,
   type Orientation,
   type PromotionPiece,
   type TimeControl,
@@ -29,7 +30,9 @@ import {
 import { ChessBoardView, type Premove } from '../components/chess/ChessBoardView';
 import { PlayerBar } from '../components/chess/PlayerBar';
 import { MoveList } from '../components/chess/MoveList';
+import { MatchSummaryModal } from '../components/chess/MatchSummaryModal';
 import { StockfishEngine } from '../lib/stockfish';
+import { analyzeMatchLive } from '../lib/matchAnalyzer';
 import { playChessSound } from '../lib/sound';
 import { downloadTextFile } from '../lib/pgn';
 import { usePrefsStore } from '../stores/usePrefsStore';
@@ -66,6 +69,10 @@ export function PlayPage() {
   const [viewPly, setViewPly] = useState<number>(0);
   const [endState, setEndState] = useState<LocalEndState | null>(null);
   const [premove, setPremove] = useState<Premove | null>(null);
+  const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
+  const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
+  const [analyzing, setAnalyzing] = useState<boolean>(false);
+  const analysisAbortRef = useRef<AbortController | null>(null);
 
   const tc = useMemo(
     () => TIME_CONTROLS.find((t) => t.label === selectedTc) ?? TIME_CONTROLS[2],
@@ -110,10 +117,62 @@ export function PlayPage() {
       setThinking(false);
       setPremove(null);
       setEndState({ result, termination });
+      setSummaryOpen(true);
       playChessSound('gameEnd', soundEnabled);
     },
     [soundEnabled],
   );
+
+  // Trigger real-time Stockfish WASM match review as soon as game ends
+  useEffect(() => {
+    if (!endState) {
+      analysisAbortRef.current?.abort();
+      setAnalysis(null);
+      setAnalyzing(false);
+      return;
+    }
+    if (movesSan.length === 0) return;
+
+    const controller = new AbortController();
+    analysisAbortRef.current = controller;
+    setAnalyzing(true);
+
+    const whiteRating =
+      mode === 'computer' && playerColor === 'b' ? currentBot.approxRating : 1200;
+    const blackRating =
+      mode === 'computer' && playerColor === 'w' ? currentBot.approxRating : 1200;
+
+    void analyzeMatchLive({
+      fens,
+      movesSan,
+      result: endState.result,
+      whiteBaseRating: whiteRating,
+      blackBaseRating: blackRating,
+      signal: controller.signal,
+      onProgress: (partial) => {
+        if (!controller.signal.aborted) {
+          setAnalysis(partial);
+        }
+      },
+    })
+      .then((final) => {
+        if (!controller.signal.aborted) {
+          setAnalysis(final);
+          setAnalyzing(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setAnalyzing(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+    // Run once when endState becomes set
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [endState]);
 
   const executeMove = useCallback(
     (move: { from: string; to: string; promotion?: PromotionPiece }): boolean => {
@@ -584,13 +643,22 @@ export function PlayPage() {
                 </p>
                 <p className="text-xs text-ink-2">{formatTermination(endState.termination)}</p>
               </div>
-              <button
-                type="button"
-                onClick={() => startNewGame()}
-                className="rz-btn-primary rounded-[8px] px-3 py-1.5 text-xs font-medium"
-              >
-                New game
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSummaryOpen(true)}
+                  className="rz-btn-secondary rounded-[8px] px-2.5 py-1.5 text-xs font-medium"
+                >
+                  Summary
+                </button>
+                <button
+                  type="button"
+                  onClick={() => startNewGame()}
+                  className="rz-btn-primary rounded-[8px] px-3 py-1.5 text-xs font-medium"
+                >
+                  New game
+                </button>
+              </div>
             </div>
           )}
 
@@ -649,6 +717,46 @@ export function PlayPage() {
           </div>
         </aside>
       </div>
+
+      {endState && (
+        <MatchSummaryModal
+          open={summaryOpen}
+          result={endState.result}
+          termination={endState.termination}
+          white={{
+            name:
+              mode === 'computer' && playerColor === 'b'
+                ? `${currentBot.name} (Bot)`
+                : mode === 'local'
+                  ? 'White'
+                  : 'You',
+            rating:
+              mode === 'computer' && playerColor === 'b' ? currentBot.approxRating : null,
+            isBot: mode === 'computer' && playerColor === 'b',
+          }}
+          black={{
+            name:
+              mode === 'computer' && playerColor === 'w'
+                ? `${currentBot.name} (Bot)`
+                : mode === 'local'
+                  ? 'Black'
+                  : 'You',
+            rating:
+              mode === 'computer' && playerColor === 'w' ? currentBot.approxRating : null,
+            isBot: mode === 'computer' && playerColor === 'w',
+          }}
+          analysis={analysis}
+          analyzing={analyzing}
+          onClose={() => setSummaryOpen(false)}
+          onPrimaryAction={() => {
+            setSummaryOpen(false);
+            startNewGame();
+          }}
+          primaryActionLabel="New game"
+          onDownloadPgn={handleDownloadPgn}
+          onSelectPly={(ply) => setViewPly(ply)}
+        />
+      )}
     </main>
   );
 }

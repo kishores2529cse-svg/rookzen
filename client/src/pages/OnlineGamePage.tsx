@@ -22,6 +22,7 @@ import {
   type Color,
   type GameMoveRecord,
   type GameSnapshot,
+  type MatchAnalysisResult,
   type Orientation,
   type PromotionPiece,
 } from '@rookzen/shared';
@@ -29,11 +30,13 @@ import { apiFetch } from '../lib/api';
 import { getAuthedSocket } from '../lib/socket';
 import { playChessSound } from '../lib/sound';
 import { downloadTextFile } from '../lib/pgn';
+import { analyzeMatchLive } from '../lib/matchAnalyzer';
 import { useAuthStore } from '../stores/useAuthStore';
 import { usePrefsStore } from '../stores/usePrefsStore';
 import { ChessBoardView, type Premove } from '../components/chess/ChessBoardView';
 import { PlayerBar } from '../components/chess/PlayerBar';
 import { MoveList } from '../components/chess/MoveList';
+import { MatchSummaryModal } from '../components/chess/MatchSummaryModal';
 import { GameChat } from '../components/chat/GameChat';
 import { ReportModal } from '../components/modals/ReportModal';
 import type { Socket } from 'socket.io-client';
@@ -58,6 +61,10 @@ export function OnlineGamePage() {
   const [premove, setPremove] = useState<Premove | null>(null);
   const [reportTarget, setReportTarget] = useState<ChatMessageDTO | null>(null);
   const [resignConfirm, setResignConfirm] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
+  const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
+  const [analyzing, setAnalyzing] = useState(false);
+  const lastAnalyzedIdRef = useRef<string | null>(null);
 
   const [displayClocks, setDisplayClocks] = useState({ whiteTimeMs: 0, blackTimeMs: 0 });
   const [abandonLeftSec, setAbandonLeftSec] = useState<number | null>(null);
@@ -178,6 +185,7 @@ export function OnlineGamePage() {
           applyServerSnapshot(snap);
           setPremove(null);
           setResignConfirm(false);
+          setSummaryOpen(true);
           playChessSound('gameEnd', soundEnabled);
         };
 
@@ -329,6 +337,45 @@ export function OnlineGamePage() {
 
     return () => window.clearInterval(idTimer);
   }, [snapshot, myColor, soundEnabled]);
+
+  // Run real-time Stockfish WASM match analysis when an online game finishes
+  useEffect(() => {
+    if (!snapshot || snapshot.status !== 'finished' || moves.length === 0) return;
+    if (lastAnalyzedIdRef.current === snapshot.publicId) return;
+    lastAnalyzedIdRef.current = snapshot.publicId;
+
+    const controller = new AbortController();
+    setAnalyzing(true);
+    setSummaryOpen(true);
+
+    const fens = [STARTING_FEN, ...moves.map((m) => m.fenAfter)];
+    const movesSan = moves.map((m) => m.san);
+    const movesUci = moves.map((m) => m.uci);
+
+    void analyzeMatchLive({
+      fens,
+      movesSan,
+      movesUci,
+      result: snapshot.result ?? '*',
+      whiteBaseRating: snapshot.white.ratingBefore,
+      blackBaseRating: snapshot.black.ratingBefore,
+      signal: controller.signal,
+      onProgress: (partial) => {
+        if (!controller.signal.aborted) setAnalysis(partial);
+      },
+    })
+      .then((final) => {
+        if (!controller.signal.aborted) {
+          setAnalysis(final);
+          setAnalyzing(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setAnalyzing(false);
+      });
+
+    return () => controller.abort();
+  }, [snapshot, moves]);
 
   const sendMove = useCallback(
     (move: { from: string; to: string; promotion?: PromotionPiece }): boolean => {
@@ -622,19 +669,30 @@ export function OnlineGamePage() {
           {/* Game over banner + rematch */}
           {(snapshot.status === 'finished' || snapshot.status === 'aborted') && (
             <div className="border-b border-line bg-accent-soft px-3.5 py-3 space-y-2.5">
-              <div>
-                <p className="text-sm font-medium text-ink">
-                  {snapshot.status === 'aborted'
-                    ? 'Game aborted'
-                    : snapshot.result === '1/2-1/2'
-                      ? 'Draw'
-                      : snapshot.result === '1-0'
-                        ? 'White won'
-                        : 'Black won'}
-                </p>
-                <p className="text-xs text-ink-2">
-                  {formatTermination(snapshot.termination)}
-                </p>
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-sm font-medium text-ink">
+                    {snapshot.status === 'aborted'
+                      ? 'Game aborted'
+                      : snapshot.result === '1/2-1/2'
+                        ? 'Draw'
+                        : snapshot.result === '1-0'
+                          ? 'White won'
+                          : 'Black won'}
+                  </p>
+                  <p className="text-xs text-ink-2">
+                    {formatTermination(snapshot.termination)}
+                  </p>
+                </div>
+                {snapshot.status === 'finished' && moves.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setSummaryOpen(true)}
+                    className="rz-btn-secondary rounded-[7px] px-2.5 py-1 text-xs font-medium"
+                  >
+                    Summary
+                  </button>
+                )}
               </div>
 
               {myColor && !incomingRematchOffer && (
@@ -872,6 +930,44 @@ export function OnlineGamePage() {
             setNotice('Report submitted — thank you.');
             window.setTimeout(() => setNotice(null), 2600);
           }}
+        />
+      )}
+
+      {snapshot.status === 'finished' && (
+        <MatchSummaryModal
+          open={summaryOpen}
+          result={snapshot.result ?? '*'}
+          termination={snapshot.termination}
+          white={{
+            name: snapshot.white.displayName,
+            rating: snapshot.white.ratingAfter ?? snapshot.white.ratingBefore,
+            ratingDelta: snapshot.white.ratingDelta,
+            isBot: snapshot.white.isBot,
+            avatarUrl: snapshot.white.avatarUrl,
+          }}
+          black={{
+            name: snapshot.black.displayName,
+            rating: snapshot.black.ratingAfter ?? snapshot.black.ratingBefore,
+            ratingDelta: snapshot.black.ratingDelta,
+            isBot: snapshot.black.isBot,
+            avatarUrl: snapshot.black.avatarUrl,
+          }}
+          analysis={analysis}
+          analyzing={analyzing}
+          onClose={() => setSummaryOpen(false)}
+          onPrimaryAction={() => {
+            setSummaryOpen(false);
+            if (myColor) {
+              socketRef.current?.emit('game:rematch_offer', {
+                publicId: snapshot.publicId,
+              });
+            } else {
+              navigate('/match');
+            }
+          }}
+          primaryActionLabel={myColor ? 'Rematch' : 'New game'}
+          onDownloadPgn={() => void handleDownloadPgn()}
+          onSelectPly={(ply) => handleSelectPly(ply)}
         />
       )}
     </main>
