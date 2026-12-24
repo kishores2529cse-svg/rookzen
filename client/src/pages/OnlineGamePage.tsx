@@ -37,6 +37,7 @@ import { ChessBoardView, type Premove } from '../components/chess/ChessBoardView
 import { PlayerBar } from '../components/chess/PlayerBar';
 import { MoveList } from '../components/chess/MoveList';
 import { MatchSummaryModal } from '../components/chess/MatchSummaryModal';
+import { ReviewBanner } from '../components/chess/ReviewBanner';
 import { GameChat } from '../components/chat/GameChat';
 import { ReportModal } from '../components/modals/ReportModal';
 import type { Socket } from 'socket.io-client';
@@ -62,6 +63,7 @@ export function OnlineGamePage() {
   const [reportTarget, setReportTarget] = useState<ChatMessageDTO | null>(null);
   const [resignConfirm, setResignConfirm] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
+  const [reviewMode, setReviewMode] = useState(false);
   const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const lastAnalyzedIdRef = useRef<string | null>(null);
@@ -565,6 +567,34 @@ export function OnlineGamePage() {
     ? `${window.location.origin}/join/${snapshot.inviteCode}`
     : null;
 
+  const reviewArrows = useMemo(() => {
+    if (!reviewMode || !analysis || viewPly <= 0) return [];
+    const plyInfo = analysis.plies[viewPly - 1];
+    if (
+      !plyInfo ||
+      plyInfo.classification === 'best' ||
+      plyInfo.classification === 'great' ||
+      !plyInfo.bestMoveUci ||
+      plyInfo.bestMoveUci.length < 4 ||
+      plyInfo.bestMoveUci === plyInfo.uci
+    ) {
+      return [];
+    }
+    return [
+      {
+        startSquare: plyInfo.bestMoveUci.slice(0, 2),
+        endSquare: plyInfo.bestMoveUci.slice(2, 4),
+        color: 'rgba(76, 140, 105, 0.85)',
+      },
+    ];
+  }, [reviewMode, analysis, viewPly]);
+
+  const startReview = () => {
+    setSummaryOpen(false);
+    setReviewMode(true);
+    handleSelectPly(moves.length > 0 ? 1 : 0);
+  };
+
   return (
     <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-4 sm:py-6">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 lg:gap-6 items-start">
@@ -595,10 +625,24 @@ export function OnlineGamePage() {
             onPremoveChange={setPremove}
             onMove={sendMove}
             isViewingHistory={isViewingHistory}
+            arrows={reviewArrows}
             boardId={`game-board-${snapshot.publicId}`}
           />
 
           <PlayerBar {...makePlayerProps(bottomColor)} />
+
+          {reviewMode && analysis && (
+            <ReviewBanner
+              analysis={analysis}
+              viewPly={viewPly}
+              onSelectPly={handleSelectPly}
+              onOpenSummary={() => setSummaryOpen(true)}
+              onExitReview={() => {
+                setReviewMode(false);
+                handleSelectPly(moves.length);
+              }}
+            />
+          )}
 
           {abandonLeftSec !== null && snapshot.status === 'active' && (
             <div className="mt-2 rounded-[8px] border border-warn/40 bg-card px-3 py-2 text-xs text-ink-2 flex items-center justify-between">
@@ -685,13 +729,22 @@ export function OnlineGamePage() {
                   </p>
                 </div>
                 {snapshot.status === 'finished' && moves.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSummaryOpen(true)}
-                    className="rz-btn-secondary rounded-[7px] px-2.5 py-1 text-xs font-medium"
-                  >
-                    Summary
-                  </button>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={startReview}
+                      className="rz-btn-primary rounded-[7px] px-2.5 py-1 text-xs font-medium"
+                    >
+                      Review
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setSummaryOpen(true)}
+                      className="rz-btn-secondary rounded-[7px] px-2.5 py-1 text-xs font-medium"
+                    >
+                      Summary
+                    </button>
+                  </div>
                 )}
               </div>
 
@@ -955,6 +1008,7 @@ export function OnlineGamePage() {
           analysis={analysis}
           analyzing={analyzing}
           onClose={() => setSummaryOpen(false)}
+          onStartReview={startReview}
           onPrimaryAction={() => {
             setSummaryOpen(false);
             if (myColor) {
@@ -967,7 +1021,10 @@ export function OnlineGamePage() {
           }}
           primaryActionLabel={myColor ? 'Rematch' : 'New game'}
           onDownloadPgn={() => void handleDownloadPgn()}
-          onSelectPly={(ply) => handleSelectPly(ply)}
+          onSelectPly={(ply) => {
+            setReviewMode(true);
+            handleSelectPly(ply);
+          }}
         />
       )}
     </main>

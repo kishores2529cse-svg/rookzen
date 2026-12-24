@@ -5,6 +5,7 @@ import {
   Check,
   Download,
   Loader2,
+  Play,
   RotateCcw,
   Star,
   ThumbsUp,
@@ -36,6 +37,7 @@ interface MatchSummaryModalProps {
   analysis: MatchAnalysisResult | null;
   analyzing: boolean;
   onClose: () => void;
+  onStartReview: () => void;
   onPrimaryAction: () => void;
   primaryActionLabel: string;
   onDownloadPgn: () => void;
@@ -114,6 +116,7 @@ export function MatchSummaryModal({
   analysis,
   analyzing,
   onClose,
+  onStartReview,
   onPrimaryAction,
   primaryActionLabel,
   onDownloadPgn,
@@ -329,26 +332,29 @@ export function MatchSummaryModal({
         <div className="relative z-10 shrink-0 border-t border-white/10 bg-[#161719]/95 px-4 sm:px-5 py-3 flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={onPrimaryAction}
-            className="rz-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-4 text-sm font-medium"
+            onClick={onStartReview}
+            className="rz-btn-primary flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-4 text-sm font-medium"
           >
-            <RotateCcw className="w-4 h-4" strokeWidth={1.75} />
+            <Play className="w-4 h-4" strokeWidth={1.75} />
+            Start Review
+          </button>
+          <button
+            type="button"
+            onClick={onPrimaryAction}
+            className="rz-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-3.5 text-xs font-medium"
+          >
+            <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
             {primaryActionLabel}
           </button>
           <button
             type="button"
             onClick={onDownloadPgn}
+            title="Download PGN"
+            aria-label="Download PGN"
             className="rz-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-3 text-xs font-medium"
           >
             <Download className="w-4 h-4" strokeWidth={1.5} />
             PGN
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rz-btn-secondary inline-flex items-center justify-center rounded-[10px] py-2.5 px-3.5 text-xs font-medium"
-          >
-            View board
           </button>
         </div>
       </div>

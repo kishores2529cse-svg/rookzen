@@ -34,16 +34,27 @@ if (!jsFile) {
   process.exit(0);
 }
 
-// Remove old stockfish-*.js/.wasm to keep public/stockfish tidy
-for (const existing of fs.readdirSync(outDir)) {
-  if (existing.endsWith('.js') || existing.endsWith('.wasm')) {
-    fs.unlinkSync(path.join(outDir, existing));
-  }
-}
+const destJs = path.join(outDir, jsFile);
+const srcJs = path.join(searchDir, jsFile);
+const jsSame =
+  fs.existsSync(destJs) && fs.statSync(destJs).size === fs.statSync(srcJs).size;
 
-fs.copyFileSync(path.join(searchDir, jsFile), path.join(outDir, jsFile));
-if (wasmFile) {
-  fs.copyFileSync(path.join(searchDir, wasmFile), path.join(outDir, wasmFile));
+const destWasm = wasmFile ? path.join(outDir, wasmFile) : null;
+const srcWasm = wasmFile ? path.join(searchDir, wasmFile) : null;
+const wasmSame =
+  !wasmFile ||
+  (fs.existsSync(destWasm) && fs.statSync(destWasm).size === fs.statSync(srcWasm).size);
+
+if (!jsSame || !wasmSame) {
+  for (const existing of fs.readdirSync(outDir)) {
+    if (existing.endsWith('.js') || existing.endsWith('.wasm')) {
+      fs.unlinkSync(path.join(outDir, existing));
+    }
+  }
+  fs.copyFileSync(srcJs, destJs);
+  if (wasmFile && srcWasm && destWasm) {
+    fs.copyFileSync(srcWasm, destWasm);
+  }
 }
 
 // Copy license file if present (GPLv3 compliance)

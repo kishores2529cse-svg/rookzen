@@ -31,6 +31,7 @@ import { ChessBoardView, type Premove } from '../components/chess/ChessBoardView
 import { PlayerBar } from '../components/chess/PlayerBar';
 import { MoveList } from '../components/chess/MoveList';
 import { MatchSummaryModal } from '../components/chess/MatchSummaryModal';
+import { ReviewBanner } from '../components/chess/ReviewBanner';
 import { StockfishEngine } from '../lib/stockfish';
 import { analyzeMatchLive } from '../lib/matchAnalyzer';
 import { playChessSound } from '../lib/sound';
@@ -70,6 +71,7 @@ export function PlayPage() {
   const [endState, setEndState] = useState<LocalEndState | null>(null);
   const [premove, setPremove] = useState<Premove | null>(null);
   const [summaryOpen, setSummaryOpen] = useState<boolean>(false);
+  const [reviewMode, setReviewMode] = useState<boolean>(false);
   const [analysis, setAnalysis] = useState<MatchAnalysisResult | null>(null);
   const [analyzing, setAnalyzing] = useState<boolean>(false);
   const analysisAbortRef = useRef<AbortController | null>(null);
@@ -129,6 +131,7 @@ export function PlayPage() {
       analysisAbortRef.current?.abort();
       setAnalysis(null);
       setAnalyzing(false);
+      setReviewMode(false);
       return;
     }
     if (movesSan.length === 0) return;
@@ -466,6 +469,34 @@ export function PlayPage() {
       ? 'both'
       : playerColor;
 
+  const reviewArrows = useMemo(() => {
+    if (!reviewMode || !analysis || viewPly <= 0) return [];
+    const plyInfo = analysis.plies[viewPly - 1];
+    if (
+      !plyInfo ||
+      plyInfo.classification === 'best' ||
+      plyInfo.classification === 'great' ||
+      !plyInfo.bestMoveUci ||
+      plyInfo.bestMoveUci.length < 4 ||
+      plyInfo.bestMoveUci === plyInfo.uci
+    ) {
+      return [];
+    }
+    return [
+      {
+        startSquare: plyInfo.bestMoveUci.slice(0, 2),
+        endSquare: plyInfo.bestMoveUci.slice(2, 4),
+        color: 'rgba(76, 140, 105, 0.85)',
+      },
+    ];
+  }, [reviewMode, analysis, viewPly]);
+
+  const startReview = () => {
+    setSummaryOpen(false);
+    setReviewMode(true);
+    setViewPly(movesSan.length > 0 ? 1 : 0);
+  };
+
   return (
     <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-4 sm:py-6">
       <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 lg:gap-6 items-start">
@@ -484,11 +515,25 @@ export function PlayPage() {
               onPremoveChange={setPremove}
               onMove={executeMove}
               isViewingHistory={isViewingHistory}
+              arrows={reviewArrows}
               boardId="play-board"
             />
           </div>
 
           <PlayerBar {...bottom} />
+
+          {reviewMode && analysis && (
+            <ReviewBanner
+              analysis={analysis}
+              viewPly={viewPly}
+              onSelectPly={setViewPly}
+              onOpenSummary={() => setSummaryOpen(true)}
+              onExitReview={() => {
+                setReviewMode(false);
+                setViewPly(movesSan.length);
+              }}
+            />
+          )}
 
           {isViewingHistory && (
             <div className="mt-1 flex items-center justify-between rounded-[8px] border border-line bg-card px-3 py-1.5 text-xs text-ink-2">
@@ -646,17 +691,17 @@ export function PlayPage() {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={startReview}
+                  className="rz-btn-primary rounded-[8px] px-2.5 py-1.5 text-xs font-medium"
+                >
+                  Review
+                </button>
+                <button
+                  type="button"
                   onClick={() => setSummaryOpen(true)}
                   className="rz-btn-secondary rounded-[8px] px-2.5 py-1.5 text-xs font-medium"
                 >
                   Summary
-                </button>
-                <button
-                  type="button"
-                  onClick={() => startNewGame()}
-                  className="rz-btn-primary rounded-[8px] px-3 py-1.5 text-xs font-medium"
-                >
-                  New game
                 </button>
               </div>
             </div>
@@ -748,13 +793,17 @@ export function PlayPage() {
           analysis={analysis}
           analyzing={analyzing}
           onClose={() => setSummaryOpen(false)}
+          onStartReview={startReview}
           onPrimaryAction={() => {
             setSummaryOpen(false);
             startNewGame();
           }}
           primaryActionLabel="New game"
           onDownloadPgn={handleDownloadPgn}
-          onSelectPly={(ply) => setViewPly(ply)}
+          onSelectPly={(ply) => {
+            setReviewMode(true);
+            setViewPly(ply);
+          }}
         />
       )}
     </main>

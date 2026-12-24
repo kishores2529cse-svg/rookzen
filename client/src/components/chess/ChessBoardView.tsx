@@ -28,6 +28,7 @@ interface ChessBoardViewProps {
   onPremoveChange?: (premove: Premove | null) => void;
   onMove: (move: { from: string; to: string; promotion?: PromotionPiece }) => boolean;
   isViewingHistory?: boolean;
+  arrows?: Array<{ startSquare: string; endSquare: string; color: string }>;
   boardId?: string;
 }
 
@@ -42,6 +43,7 @@ export function ChessBoardView({
   onPremoveChange,
   onMove,
   isViewingHistory = false,
+  arrows,
   boardId = 'rookzen-board',
 }: ChessBoardViewProps) {
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
@@ -268,6 +270,7 @@ export function ChessBoardView({
             allowDragging: !isViewingHistory && playableColor !== null,
             allowDrawingArrows: true,
             clearArrowsOnClick: true,
+            arrows: arrows ?? [],
             animationDurationInMs: 140,
             lightSquareStyle: { backgroundColor: 'var(--rz-sq-light)' },
             darkSquareStyle: { backgroundColor: 'var(--rz-sq-dark)' },
