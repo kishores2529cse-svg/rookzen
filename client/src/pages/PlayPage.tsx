@@ -498,9 +498,9 @@ export function PlayPage() {
   };
 
   return (
-    <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-4 sm:py-6">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-4 lg:gap-6 items-start">
-        <div className="mx-auto w-full max-w-[600px]">
+    <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-2 sm:py-3 lg:py-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 lg:gap-6 items-start">
+        <div className="mx-auto w-[min(100%,700px,calc(100dvh-204px))]">
           <PlayerBar {...top} />
 
           <div className="relative">
@@ -549,7 +549,7 @@ export function PlayPage() {
           )}
         </div>
 
-        <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-20 lg:max-h-[calc(100dvh-104px)]">
+        <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-[72px] lg:max-h-[calc(100dvh-96px)]">
           <div className="border-b border-line p-4 space-y-3">
             <div className="flex items-center justify-between">
               <h1 className="text-[15px] font-medium text-ink">
@@ -707,7 +707,7 @@ export function PlayPage() {
             </div>
           )}
 
-          <div className="flex-1 min-h-[160px] max-h-[300px] lg:max-h-none flex flex-col">
+          <div className="flex-1 min-h-[120px] max-h-[300px] lg:max-h-none flex flex-col overflow-hidden">
             <MoveList
               movesSan={movesSan}
               viewPly={viewPly}

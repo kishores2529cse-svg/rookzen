@@ -598,9 +598,9 @@ export function OnlineGamePage() {
   };
 
   return (
-    <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-4 sm:py-6">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-4 lg:gap-6 items-start">
-        <div className="mx-auto w-full max-w-[600px]">
+    <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-2 sm:py-3 lg:py-4">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-3 lg:gap-6 items-start">
+        <div className="mx-auto w-[min(100%,700px,calc(100dvh-204px))]">
           {!socketConnected && (
             <div className="mb-2 flex items-center gap-2 rounded-[8px] border border-warn/40 bg-card px-3 py-2 text-xs text-warn">
               <WifiOff className="w-3.5 h-3.5 shrink-0" strokeWidth={1.5} />
@@ -689,7 +689,7 @@ export function OnlineGamePage() {
           )}
         </div>
 
-        <aside className="rz-card flex flex-col overflow-hidden h-[460px] lg:h-[calc(100dvh-104px)] lg:max-h-[680px] lg:sticky lg:top-20">
+        <aside className="rz-card flex flex-col overflow-hidden h-[460px] lg:h-[calc(100dvh-96px)] lg:max-h-[780px] lg:sticky lg:top-[72px]">
           {/* Top metadata */}
           <div className="border-b border-line px-3.5 py-2.5 flex items-center justify-between text-xs text-ink-2">
             <div className="flex items-center gap-2">
