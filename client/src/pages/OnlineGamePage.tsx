@@ -127,7 +127,7 @@ export function OnlineGamePage() {
         sock = await getAuthedSocket();
         if (!active) return;
         socketRef.current = sock;
-        setSocketConnected(sock.connected);
+        if (sock.connected) setSocketConnected(true);
 
         const onConnect = () => {
           setSocketConnected(true);
@@ -240,6 +240,7 @@ export function OnlineGamePage() {
 
         sock.on('connect', onConnect);
         sock.on('disconnect', onDisconnect);
+        sock.on('connect_error', onDisconnect);
         sock.on('game:state', onState);
         sock.on('game:move', onMove);
         sock.on('game:move_rejected', onMoveRejected);
@@ -259,6 +260,7 @@ export function OnlineGamePage() {
           sock?.emit('game:leave', { publicId: id });
           sock?.off('connect', onConnect);
           sock?.off('disconnect', onDisconnect);
+          sock?.off('connect_error', onDisconnect);
           sock?.off('game:state', onState);
           sock?.off('game:move', onMove);
           sock?.off('game:move_rejected', onMoveRejected);
@@ -441,6 +443,28 @@ export function OnlineGamePage() {
     return () => window.clearTimeout(t);
   }, [snapshot, myColor, premove, sendMove]);
 
+  const reviewArrows = useMemo(() => {
+    if (!reviewMode || !analysis || viewPly <= 0) return [];
+    const plyInfo = analysis.plies[viewPly - 1];
+    if (
+      !plyInfo ||
+      plyInfo.classification === 'best' ||
+      plyInfo.classification === 'great' ||
+      !plyInfo.bestMoveUci ||
+      plyInfo.bestMoveUci.length < 4 ||
+      plyInfo.bestMoveUci === plyInfo.uci
+    ) {
+      return [];
+    }
+    return [
+      {
+        startSquare: plyInfo.bestMoveUci.slice(0, 2),
+        endSquare: plyInfo.bestMoveUci.slice(2, 4),
+        color: 'rgba(76, 140, 105, 0.85)',
+      },
+    ];
+  }, [reviewMode, analysis, viewPly]);
+
   const handleSelectPly = (ply: number) => {
     setViewPly(ply);
     viewPlyLockedToLiveRef.current = ply >= moves.length;
@@ -566,28 +590,6 @@ export function OnlineGamePage() {
   const inviteUrl = snapshot.inviteCode
     ? `${window.location.origin}/join/${snapshot.inviteCode}`
     : null;
-
-  const reviewArrows = useMemo(() => {
-    if (!reviewMode || !analysis || viewPly <= 0) return [];
-    const plyInfo = analysis.plies[viewPly - 1];
-    if (
-      !plyInfo ||
-      plyInfo.classification === 'best' ||
-      plyInfo.classification === 'great' ||
-      !plyInfo.bestMoveUci ||
-      plyInfo.bestMoveUci.length < 4 ||
-      plyInfo.bestMoveUci === plyInfo.uci
-    ) {
-      return [];
-    }
-    return [
-      {
-        startSquare: plyInfo.bestMoveUci.slice(0, 2),
-        endSquare: plyInfo.bestMoveUci.slice(2, 4),
-        color: 'rgba(76, 140, 105, 0.85)',
-      },
-    ];
-  }, [reviewMode, analysis, viewPly]);
 
   const startReview = () => {
     setSummaryOpen(false);

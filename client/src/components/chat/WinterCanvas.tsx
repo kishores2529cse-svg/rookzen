@@ -91,7 +91,7 @@ export function WinterCanvas({ composerOffsetPx, theme }: WinterCanvasProps) {
     let snowPile: Float32Array = new Float32Array(pileCols);
 
     let flakes: Flake[] = [];
-    let puffs: Puff[] = [];
+    const puffs: Puff[] = [];
     let balls: Snowball[] = [];
     let nextBallId = 1;
     let snowman: SnowmanState = {

@@ -8,6 +8,7 @@
     "build": "node scripts/copy-stockfish.mjs && tsc -p tsconfig.json --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "eslint src",
     "copy-stockfish": "node scripts/copy-stockfish.mjs"
   },
   "dependencies": {
@@ -28,8 +29,11 @@
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
     "@vitejs/plugin-react": "^4.5.0",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "tailwindcss": "^4.1.0",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vite": "^6.3.5",
     "vite-plugin-pwa": "^1.0.0"
   }

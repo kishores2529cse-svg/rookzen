@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig({
+  envDir: '..',
   plugins: [
     react(),
     tailwindcss(),
@@ -83,6 +84,11 @@ export default defineConfig({
       },
       '/health': {
         target: 'http://localhost:4000',
+        changeOrigin: true,
+      },
+      '/socket.io': {
+        target: 'http://localhost:4000',
+        ws: true,
         changeOrigin: true,
       },
     },

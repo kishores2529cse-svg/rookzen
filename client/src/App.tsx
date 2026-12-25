@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
+import { ErrorBoundary } from './components/layout/ErrorBoundary';
 import { WakeupBanner } from './components/layout/WakeupBanner';
 import { InstallPrompt } from './components/layout/InstallPrompt';
 import { UpdateToast } from './components/layout/UpdateToast';
@@ -28,17 +29,19 @@ export function App() {
       <div className="flex min-h-[100dvh] flex-col bg-bg text-ink">
         <Header />
         <div className="flex-1">
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/play" element={<PlayPage />} />
-            <Route path="/match" element={<QuickMatchPage />} />
-            <Route path="/join/:code" element={<InvitePage />} />
-            <Route path="/game/:id" element={<OnlineGamePage />} />
-            <Route path="/u/:handle" element={<ProfilePage />} />
-            <Route path="/privacy" element={<PrivacyPage />} />
-            <Route path="/terms" element={<TermsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
+          <ErrorBoundary>
+            <Routes>
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/play" element={<PlayPage />} />
+              <Route path="/match" element={<QuickMatchPage />} />
+              <Route path="/join/:code" element={<InvitePage />} />
+              <Route path="/game/:id" element={<OnlineGamePage />} />
+              <Route path="/u/:handle" element={<ProfilePage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </ErrorBoundary>
         </div>
         <Footer />
         <WakeupBanner />
