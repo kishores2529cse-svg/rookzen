@@ -13,7 +13,7 @@
       "destination": "https://rookzen-api.onrender.com/health"
     },
     {
-      "source": "/((?!assets/|icons/|stockfish/|favicon.svg|robots.txt|sitemap.xml|manifest.webmanifest|sw.js).*)",
+      "source": "/((?!assets/|icons/|images/|stockfish/|favicon\\.png|favicon\\.svg|logo\\.webp|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js).*)",
       "destination": "/index.html"
     }
   ],

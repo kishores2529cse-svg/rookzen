@@ -9,7 +9,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['favicon.svg', 'icons/*.png', 'images/*.jpg', 'robots.txt', 'sitemap.xml'],
+      includeAssets: ['favicon.png', 'logo.webp', 'icons/*.png', 'images/*.jpg', 'robots.txt', 'sitemap.xml'],
       manifest: {
         name: 'RookZen — Calm, fast online chess',
         short_name: 'RookZen',
@@ -43,7 +43,7 @@ export default defineConfig({
       workbox: {
         // Cache app shell + Stockfish WASM for offline vs-computer play.
         // Never cache /api/*, /socket.io/*, or private user data!
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,json}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,json}'],
         maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//, /^\/socket\.io\//, /^\/health$/],
