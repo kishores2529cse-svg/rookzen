@@ -40,17 +40,21 @@ rookzen/
    ```
 5. **Run server & client:**
    ```bash
-   # Terminal 1
-   npm run dev:server
-   # Terminal 2
-   npm run dev:client
+   npm run dev
    ```
+   (Or run `npm run dev:server` and `npm run dev:client` in separate terminals.)
    Open `http://localhost:5173`.
 
 ## Testing
 ```bash
-# Unit tests (chess rules, clocks, Glicko-2) + Server integration tests (MongoDB memory server)
+# Unit tests (chess rules, clocks, Glicko-2, accuracy math) + Server logic & HTTP tests
 npm test
+
+# MongoDB integration tests (uses mongodb-memory-server)
+npm run test:integration --workspace=server
+
+# Client ESLint (includes react-hooks/rules-of-hooks)
+npm run lint --workspace=client
 
 # Typecheck all workspaces
 npm run typecheck
@@ -58,7 +62,7 @@ npm run typecheck
 # Production build all workspaces
 npm run build
 
-# Playwright two-browser E2E test (starts/expects running servers)
+# Playwright two-browser E2E test (expects running client & server)
 npm run test:e2e
 ```
 
@@ -72,7 +76,6 @@ Follow [MONGODB_GUIDE.md](./MONGODB_GUIDE.md) to create a free M0 cluster, allow
 - Set environment variables:
   - `MONGODB_URI` — your Atlas connection string
   - `CLIENT_ORIGIN` — your Vercel URL (e.g., `https://rookzen.vercel.app`)
-  - `SERVER_PUBLIC_URL` — your Render URL (e.g., `https://rookzen-api.onrender.com`)
   - `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (optional; enables Google Sign-In)
   - `GOOGLE_CALLBACK_URL` — `https://<your-vercel-domain>/api/auth/google/callback`
 - Health check endpoint: `/health`.
@@ -80,8 +83,7 @@ Follow [MONGODB_GUIDE.md](./MONGODB_GUIDE.md) to create a free M0 cluster, allow
 ### 3. Vercel (Frontend PWA + First-Party `/api/*` Rewrite)
 - Import the repo in Vercel.
 - Update the destination URL in `vercel.json` if your Render service name differs from `rookzen-api.onrender.com`.
-- Set `VITE_SOCKET_URL` to your direct Render URL (`https://rookzen-api.onrender.com`) and leave `VITE_API_BASE_URL` empty so `/api/*` stays first-party through Vercel's rewrite (including Google OAuth callback cookies!).
-- Set `VITE_SITE_URL` to your Vercel URL.
+- Set `VITE_SOCKET_URL` to your direct Render URL (`https://rookzen-api.onrender.com`) and leave `VITE_API_BASE_URL` empty (or unset) so `/api/*` stays first-party through Vercel's rewrite (including Google OAuth callback cookies).
 
 ### 4. Google OAuth Callback Setup
 In Google Cloud Console → APIs & Services → Credentials → OAuth 2.0 Client ID:

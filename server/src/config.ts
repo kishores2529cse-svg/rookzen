@@ -19,7 +19,6 @@ const envSchema = z.object({
     .min(16)
     .default('dev-only-oauth-state-secret-change-me-in-prod'),
   CLIENT_ORIGIN: z.string().default('http://localhost:5173'),
-  SERVER_PUBLIC_URL: z.string().default('http://localhost:4000'),
   GOOGLE_CLIENT_ID: z.string().default(''),
   GOOGLE_CLIENT_SECRET: z.string().default(''),
   GOOGLE_CALLBACK_URL: z.string().default('http://localhost:5173/api/auth/google/callback'),
@@ -43,7 +42,11 @@ if (raw.NODE_ENV === 'production') {
     console.error('[config] MONGODB_URI is mandatory in production.');
     process.exit(1);
   }
-  if (raw.JWT_SECRET.startsWith('dev-only-') || raw.SOCKET_TOKEN_SECRET.startsWith('dev-only-')) {
+  if (
+    raw.JWT_SECRET.startsWith('dev-only-') ||
+    raw.SOCKET_TOKEN_SECRET.startsWith('dev-only-') ||
+    raw.OAUTH_STATE_SECRET.startsWith('dev-only-')
+  ) {
     console.error('[config] Production secrets must be explicitly set via environment variables.');
     process.exit(1);
   }

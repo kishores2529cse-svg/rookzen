@@ -1,3 +1,5 @@
+import dns from 'node:dns';
+dns.setServers(['8.8.8.8', '1.1.1.1']);
 import http from 'node:http';
 import { config } from './config.js';
 import { connectDb, disconnectDb } from './db.js';

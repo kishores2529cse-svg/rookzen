@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "installCommand": "npm install",
+  "installCommand": "npm install --include=dev",
   "buildCommand": "npm run build --workspace=shared && npm run build --workspace=client",
   "outputDirectory": "client/dist",
   "rewrites": [
@@ -13,7 +13,7 @@
       "destination": "https://rookzen-api.onrender.com/health"
     },
     {
-      "source": "/((?!assets/|icons/|images/|stockfish/|favicon\\.png|favicon\\.svg|logo\\.webp|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js).*)",
+      "source": "/((?!assets/|icons/|images/|stockfish/|favicon\\.png|favicon\\.svg|logo\\.webp|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|workbox-[^/]+\\.js).*)",
       "destination": "/index.html"
     }
   ],
