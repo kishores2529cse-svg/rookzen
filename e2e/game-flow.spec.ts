@@ -23,7 +23,7 @@ test.describe('RookZen two-browser E2E with mid-game refresh', () => {
     try {
       // 1. Alice visits landing page and creates a 5+0 invite game as White
       await pageA.goto('/');
-      await expect(pageA.getByRole('heading', { name: /A calm board/i })).toBeVisible();
+      await expect(pageA.getByRole('heading', { name: /Play real chess/i })).toBeVisible();
       await pageA.getByRole('link', { name: /Invite a friend/i }).click();
       await pageA.getByRole('button', { name: 'white', exact: true }).click();
       await pageA.getByRole('button', { name: /Create invite link/i }).click();

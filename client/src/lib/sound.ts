@@ -18,7 +18,7 @@ function getCtx(): AudioContext | null {
   return audioCtx;
 }
 
-export type ChessSoundType = 'move' | 'capture' | 'castle' | 'check' | 'gameEnd' | 'tick' | 'start';
+export type ChessSoundType = 'move' | 'capture' | 'castle' | 'check' | 'gameEnd' | 'win' | 'tick' | 'start';
 
 export function playChessSound(type: ChessSoundType, enabled: boolean): void {
   if (!enabled) return;
@@ -107,9 +107,17 @@ export function playChessSound(type: ChessSoundType, enabled: boolean): void {
     }
 
     case 'gameEnd': {
-      playTone(ctx, now, 329.63, 0.1, 0.28);
-      playTone(ctx, now + 0.09, 392, 0.1, 0.3);
-      playTone(ctx, now + 0.18, 523.25, 0.08, 0.4);
+      playTone(ctx, now, 329.63, 0.09, 0.24);
+      playTone(ctx, now + 0.08, 392, 0.09, 0.28);
+      playTone(ctx, now + 0.16, 493.88, 0.07, 0.34);
+      break;
+    }
+
+    case 'win': {
+      playTone(ctx, now, 392.0, 0.1, 0.22);
+      playTone(ctx, now + 0.07, 493.88, 0.1, 0.26);
+      playTone(ctx, now + 0.14, 587.33, 0.1, 0.32);
+      playTone(ctx, now + 0.22, 783.99, 0.08, 0.42);
       break;
     }
 

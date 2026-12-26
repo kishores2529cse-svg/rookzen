@@ -7,6 +7,7 @@ import {
   Loader2,
   Play,
   RotateCcw,
+  Share2,
   Star,
   ThumbsUp,
   X,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 import {
   formatTermination,
+  type Color,
   type GameResult,
   type GameTermination,
   type MatchAnalysisResult,
@@ -34,6 +36,8 @@ interface MatchSummaryModalProps {
   termination: GameTermination | null;
   white: PlayerSummaryInfo;
   black: PlayerSummaryInfo;
+  playerColor?: Color | null;
+  shareUrl?: string | null;
   analysis: MatchAnalysisResult | null;
   analyzing: boolean;
   onClose: () => void;
@@ -113,6 +117,8 @@ export function MatchSummaryModal({
   termination,
   white,
   black,
+  playerColor = null,
+  shareUrl = null,
   analysis,
   analyzing,
   onClose,
@@ -123,6 +129,7 @@ export function MatchSummaryModal({
   onSelectPly,
 }: MatchSummaryModalProps) {
   const [hoveredPly, setHoveredPly] = useState<number | null>(null);
+  const [sharedCopied, setSharedCopied] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -136,6 +143,13 @@ export function MatchSummaryModal({
   if (!open) return null;
 
   const isCheckmate = termination === 'checkmate';
+  const iWon =
+    playerColor !== null &&
+    ((playerColor === 'w' && result === '1-0') || (playerColor === 'b' && result === '0-1'));
+  const iLost =
+    playerColor !== null &&
+    ((playerColor === 'w' && result === '0-1') || (playerColor === 'b' && result === '1-0'));
+
   const winnerText =
     result === '1-0'
       ? `${white.name} (White) won`
@@ -151,7 +165,28 @@ export function MatchSummaryModal({
       ? 'DRAW'
       : termination === 'abort'
         ? 'ABORTED'
-        : 'VICTORY';
+        : iWon
+          ? 'YOU WON'
+          : iLost
+            ? 'GAME OVER'
+            : 'VICTORY';
+
+  const handleShare = async () => {
+    const summaryText = `${headline} — ${winnerText} (${formatTermination(termination)}) on RookZen`;
+    const url = shareUrl ?? window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: 'RookZen Match', text: summaryText, url });
+        setSharedCopied(true);
+      } else {
+        await navigator.clipboard.writeText(`${summaryText}\n${url}`);
+        setSharedCopied(true);
+      }
+      window.setTimeout(() => setSharedCopied(false), 2200);
+    } catch {
+      // User cancelled share sheet or clipboard unavailable
+    }
+  };
 
   const progressPct =
     analysis && analysis.totalPlies > 0
@@ -333,7 +368,7 @@ export function MatchSummaryModal({
           <button
             type="button"
             onClick={onStartReview}
-            className="rz-btn-primary flex-1 min-w-[140px] inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-4 text-sm font-medium"
+            className="rz-btn-primary flex-1 min-w-[130px] inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-4 text-sm font-semibold"
           >
             <Play className="w-4 h-4" strokeWidth={1.75} />
             Start Review
@@ -345,6 +380,25 @@ export function MatchSummaryModal({
           >
             <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
             {primaryActionLabel}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleShare()}
+            title="Share match"
+            aria-label="Share match"
+            className="rz-btn-secondary inline-flex items-center justify-center gap-1.5 rounded-[10px] py-2.5 px-3 text-xs font-medium"
+          >
+            {sharedCopied ? (
+              <>
+                <Check className="w-3.5 h-3.5 text-accent" strokeWidth={1.75} />
+                Copied
+              </>
+            ) : (
+              <>
+                <Share2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+                Share
+              </>
+            )}
           </button>
           <button
             type="button"

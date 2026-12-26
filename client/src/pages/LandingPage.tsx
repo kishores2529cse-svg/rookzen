@@ -1,70 +1,30 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { Chess } from 'chess.js';
-import { ArrowRight, Cpu, Link2, RotateCcw } from 'lucide-react';
-import { TIME_CONTROLS, type PromotionPiece, type TimeControl } from '@rookzen/shared';
-import { ChessBoardView } from '../components/chess/ChessBoardView';
-import { playChessSound } from '../lib/sound';
-import { usePrefsStore } from '../stores/usePrefsStore';
+import { ArrowRight, Link2 } from 'lucide-react';
+import { TIME_CONTROLS, type TimeControl } from '@rookzen/shared';
+import { HeroAutoBoard } from '../components/chess/HeroAutoBoard';
+import { EngineCitadelIcon, OnlineArenaIcon } from '../components/layout/NavIcons';
 
 export function LandingPage() {
   const navigate = useNavigate();
-  const soundEnabled = usePrefsStore((s) => s.soundEnabled);
-  const showCoordinates = usePrefsStore((s) => s.showCoordinates);
-
-  // Real playable wooden board directly on the hero so a visitor can touch pieces immediately
-  const [chess] = useState(() => new Chess());
-  const [fen, setFen] = useState(chess.fen());
-  const [lastMove, setLastMove] = useState<{ from: string; to: string } | null>(null);
   const [selectedTc, setSelectedTc] = useState<TimeControl['label']>('5+0');
 
   useEffect(() => {
     document.title = 'RookZen — Play chess online in seconds';
   }, []);
 
-  const handleMove = useCallback(
-    (move: { from: string; to: string; promotion?: PromotionPiece }) => {
-      try {
-        const applied = chess.move({
-          from: move.from,
-          to: move.to,
-          promotion: move.promotion,
-        });
-        if (!applied) return false;
-        setFen(chess.fen());
-        setLastMove({ from: applied.from, to: applied.to });
-        if (chess.isGameOver()) playChessSound('gameEnd', soundEnabled);
-        else if (chess.inCheck()) playChessSound('check', soundEnabled);
-        else if (applied.captured || applied.isEnPassant()) playChessSound('capture', soundEnabled);
-        else if (applied.isKingsideCastle() || applied.isQueensideCastle())
-          playChessSound('castle', soundEnabled);
-        else playChessSound('move', soundEnabled);
-        return true;
-      } catch {
-        return false;
-      }
-    },
-    [chess, soundEnabled],
-  );
-
-  const resetBoard = () => {
-    chess.reset();
-    setFen(chess.fen());
-    setLastMove(null);
-  };
-
   return (
-    <main className="mx-auto max-w-[1280px] px-4 sm:px-6 py-8 sm:py-12 lg:py-16">
-      <section className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center rz-enter">
+    <main className="mx-auto max-w-[1280px] px-4 sm:px-6 py-7 sm:py-10 lg:py-12">
+      <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center rz-enter">
         <div className="lg:col-span-6 space-y-6">
-          <h1 className="text-[38px] sm:text-[52px] lg:text-[60px] font-medium leading-[1.04] tracking-[-0.03em] text-ink">
-            A calm board ready when you are
+          <h1 className="text-[36px] sm:text-[52px] lg:text-[62px] font-semibold leading-[1.03] tracking-[-0.03em] text-ink">
+            Play real chess in under ten seconds
           </h1>
-          <p className="text-[17px] sm:text-[18px] leading-[1.55] text-ink-2 max-w-[44ch]">
-            Start a real-time chess game in under ten seconds with no signup. Share one link with a friend, jump into rated quick match, or play Stockfish offline.
+          <p className="text-[16px] sm:text-[18px] leading-[1.55] text-ink-2 max-w-[44ch]">
+            No signup wall, no clutter. Jump straight into rated quick match, invite a friend with one link, or challenge Stockfish offline.
           </p>
 
-          <div className="space-y-3 pt-1">
+          <div className="space-y-3.5 pt-1">
             <div className="flex flex-wrap gap-2" role="group" aria-label="Time control">
               {TIME_CONTROLS.map((tc) => (
                 <button
@@ -74,7 +34,7 @@ export function LandingPage() {
                   className={[
                     'rounded-[8px] px-3 py-1.5 font-mono text-xs tabular-nums border transition-colors',
                     selectedTc === tc.label
-                      ? 'bg-raised border-line-strong text-ink font-medium'
+                      ? 'bg-raised border-gold/60 text-gold font-medium'
                       : 'bg-card border-line text-ink-2 hover:text-ink hover:border-line-strong',
                   ].join(' ')}
                 >
@@ -87,89 +47,118 @@ export function LandingPage() {
               <button
                 type="button"
                 onClick={() => navigate(`/match?tc=${encodeURIComponent(selectedTc)}&autostart=1`)}
-                className="rz-btn-primary inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-6 text-[15px] font-medium"
+                className="rz-btn-primary inline-flex h-13 items-center justify-center gap-2.5 rounded-[11px] px-7 text-[16px] font-semibold"
               >
                 Play now
-                <ArrowRight className="w-4 h-4" strokeWidth={1.75} />
+                <ArrowRight className="w-4 h-4" strokeWidth={2} />
               </button>
 
               <Link
                 to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=invite`}
-                className="rz-btn-secondary inline-flex h-12 items-center justify-center gap-2 rounded-[10px] px-5 text-[15px] font-medium"
+                className="rz-btn-secondary inline-flex h-12 items-center justify-center gap-2 rounded-[11px] px-5 text-[14px] font-medium"
               >
-                <Link2 className="w-4 h-4" strokeWidth={1.5} />
+                <Link2 className="w-4 h-4 text-ink-2" strokeWidth={1.5} />
                 Invite a friend
               </Link>
             </div>
           </div>
 
-          <div className="pt-4 border-t border-line flex flex-wrap items-center gap-6 text-sm text-ink-2">
-            <Link
-              to="/play"
-              className="inline-flex items-center gap-2 hover:text-ink transition-colors"
-            >
-              <Cpu className="w-4 h-4 text-ink-3" strokeWidth={1.5} />
-              Play vs computer offline
-            </Link>
-            <span className="text-ink-3">No account required</span>
-          </div>
+          <p className="pt-2 text-xs text-ink-3">
+            Authoritative server clocks · Glicko-2 ratings per time control · Installable offline PWA
+          </p>
         </div>
 
         <div className="lg:col-span-6 flex flex-col items-center">
-          <div className="w-full max-w-[460px]">
-            <ChessBoardView
-              fen={fen}
-              orientation="white"
-              playableColor="both"
-              lastMove={lastMove}
-              showCoordinates={showCoordinates}
-              premovesEnabled={false}
-              onMove={handleMove}
-              boardId="hero-preview-board"
-            />
-            <div className="mt-2.5 flex items-center justify-between text-xs text-ink-3 px-0.5">
-              <span>
-                {chess.isCheckmate()
-                  ? 'Checkmate'
-                  : chess.isDraw()
-                    ? 'Draw'
-                    : `${chess.turn() === 'w' ? 'White' : 'Black'} to move — try a move`}
-              </span>
-              {chess.history().length > 0 && (
-                <button
-                  type="button"
-                  onClick={resetBoard}
-                  className="inline-flex items-center gap-1 text-ink-2 hover:text-ink transition-colors"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
-                  Reset
-                </button>
-              )}
-            </div>
-          </div>
+          <HeroAutoBoard />
         </div>
       </section>
 
-      <section className="mt-16 sm:mt-24 grid grid-cols-1 md:grid-cols-3 gap-4 border-t border-line pt-10">
-        <div className="rz-card p-5 space-y-2">
-          <h2 className="text-[15px] font-medium text-ink">One-link invites</h2>
-          <p className="text-sm leading-relaxed text-ink-2">
-            Pick a time control and send a single link. Both players join immediately as guests with persistent moves and rematch support.
-          </p>
-        </div>
-        <div className="rz-card p-5 space-y-2">
-          <h2 className="text-[15px] font-medium text-ink">Authoritative clocks and ratings</h2>
-          <p className="text-sm leading-relaxed text-ink-2">
-            Every move and millisecond is verified on the server, saved so games survive restarts, and scored with Glicko-2 per time category.
-          </p>
-        </div>
-        <div className="rz-card p-5 space-y-2">
-          <h2 className="text-[15px] font-medium text-ink">Works offline on any screen</h2>
-          <p className="text-sm leading-relaxed text-ink-2">
-            Install RookZen as a lightweight app and play six levels of single-threaded Stockfish directly in your browser without a connection.
-          </p>
-        </div>
+      <section
+        className="mt-14 sm:mt-20 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 border-t border-line pt-10"
+        aria-label="Ways to play on RookZen"
+      >
+        <Link
+          to={`/match?tc=${encodeURIComponent(selectedTc)}`}
+          className="rz-card group p-5 space-y-3 border-t-2 border-t-accent transition-transform duration-150 hover:-translate-y-0.5"
+        >
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent-soft text-accent">
+            <OnlineArenaIcon className="w-[18px] h-[18px]" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-[15px] font-semibold text-ink group-hover:text-accent transition-colors">
+              Quick match
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Instant rated pairing across Bullet, Blitz, Rapid, and Classical with a bot offer if the queue is quiet.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=invite`}
+          className="rz-card group p-5 space-y-3 border-t-2 border-t-gold transition-transform duration-150 hover:-translate-y-0.5"
+        >
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] bg-gold-soft text-gold">
+            <Link2 className="w-[18px] h-[18px]" strokeWidth={1.6} />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-[15px] font-semibold text-ink group-hover:text-gold transition-colors">
+              Play a friend
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Generate one private link, pick White, Black, or Random, and start playing with rematches ready.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to="/play"
+          className="rz-card group p-5 space-y-3 border-t-2 border-t-[#3ea89c] transition-transform duration-150 hover:-translate-y-0.5"
+        >
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] bg-[#3ea89c]/15 text-[#4dc4b6]">
+            <EngineCitadelIcon className="w-[18px] h-[18px]" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-[15px] font-semibold text-ink group-hover:text-[#4dc4b6] transition-colors">
+              Vs computer
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Six calibrated Stockfish WASM levels running inside a Web Worker so you can play completely offline.
+            </p>
+          </div>
+        </Link>
+
+        <Link
+          to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=invite`}
+          className="rz-card group p-5 space-y-3 border-t-2 border-t-[#6da8e0] transition-transform duration-150 hover:-translate-y-0.5"
+        >
+          <div className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] bg-[#6da8e0]/15 text-[#7eb8ef]">
+            <WinterFlakeIcon className="w-[18px] h-[18px]" />
+          </div>
+          <div className="space-y-1">
+            <h2 className="text-[15px] font-semibold text-ink group-hover:text-[#7eb8ef] transition-colors">
+              Winter Mode
+            </h2>
+            <p className="text-sm leading-relaxed text-ink-2">
+              Toggle layered snowfall in game chat, brush away the snow bank, and roll three snowballs into a snowman.
+            </p>
+          </div>
+        </Link>
       </section>
     </main>
+  );
+}
+
+function WinterFlakeIcon({ className = 'w-4 h-4' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 20 20" fill="none" className={className} aria-hidden="true">
+      <path
+        d="M10 2.5v15M3.5 6.25l13 7.5M16.5 6.25l-13 7.5M8 4.2 10 6l2-1.8M8 15.8 10 14l2 1.8"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }

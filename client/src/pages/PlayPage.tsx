@@ -66,7 +66,9 @@ export function PlayPage() {
   const [fen, setFen] = useState<string>(STARTING_FEN);
   const [movesSan, setMovesSan] = useState<string[]>([]);
   const [fens, setFens] = useState<string[]>([STARTING_FEN]);
-  const [lastMoves, setLastMoves] = useState<Array<{ from: string; to: string } | null>>([null]);
+  const [lastMoves, setLastMoves] = useState<
+    Array<{ from: string; to: string; captured?: boolean } | null>
+  >([null]);
   const [viewPly, setViewPly] = useState<number>(0);
   const [endState, setEndState] = useState<LocalEndState | null>(null);
   const [premove, setPremove] = useState<Premove | null>(null);
@@ -120,9 +122,14 @@ export function PlayPage() {
       setPremove(null);
       setEndState({ result, termination });
       setSummaryOpen(true);
-      playChessSound('gameEnd', soundEnabled);
+      const won =
+        mode === 'local'
+          ? result === '1-0' || result === '0-1'
+          : (playerColor === 'w' && result === '1-0') ||
+            (playerColor === 'b' && result === '0-1');
+      playChessSound(won ? 'win' : 'gameEnd', soundEnabled);
     },
-    [soundEnabled],
+    [soundEnabled, mode, playerColor],
   );
 
   // Trigger real-time Stockfish WASM match review as soon as game ends
@@ -240,7 +247,14 @@ export function PlayPage() {
       setFen(nextFen);
       setMovesSan((prev) => [...prev, applied.san]);
       setFens((prev) => [...prev, nextFen]);
-      setLastMoves((prev) => [...prev, { from: applied.from, to: applied.to }]);
+      setLastMoves((prev) => [
+        ...prev,
+        {
+          from: applied.from,
+          to: applied.to,
+          captured: Boolean(applied.captured) || applied.isEnPassant(),
+        },
+      ]);
       setViewPly(nextPly);
 
       const gameOver = detectDrawOrMate(chess);
@@ -790,6 +804,8 @@ export function PlayPage() {
               mode === 'computer' && playerColor === 'w' ? currentBot.approxRating : null,
             isBot: mode === 'computer' && playerColor === 'w',
           }}
+          playerColor={mode === 'computer' ? playerColor : null}
+          shareUrl={window.location.href}
           analysis={analysis}
           analyzing={analyzing}
           onClose={() => setSummaryOpen(false)}

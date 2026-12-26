@@ -21,7 +21,7 @@ interface ChessBoardViewProps {
   orientation: Orientation;
   /** Which color the local player controls. 'both' for local pass-and-play, null for spectator/readonly */
   playableColor: Color | 'both' | null;
-  lastMove?: { from: string; to: string } | null;
+  lastMove?: { from: string; to: string; captured?: boolean } | null;
   showCoordinates?: boolean;
   premovesEnabled?: boolean;
   premove?: Premove | null;
@@ -29,7 +29,19 @@ interface ChessBoardViewProps {
   onMove: (move: { from: string; to: string; promotion?: PromotionPiece }) => boolean;
   isViewingHistory?: boolean;
   arrows?: Array<{ startSquare: string; endSquare: string; color: string }>;
+  animationDurationMs?: number;
   boardId?: string;
+}
+
+export function squareToPercent(square: string, orientation: Orientation): { x: number; y: number } {
+  const file = square.charCodeAt(0) - 97; // a=0..h=7
+  const rank = Number(square[1]) - 1; // 1=0..8=7
+  const col = orientation === 'white' ? file : 7 - file;
+  const row = orientation === 'white' ? 7 - rank : rank;
+  return {
+    x: col * 12.5 + 6.25,
+    y: row * 12.5 + 6.25,
+  };
 }
 
 export function ChessBoardView({
@@ -44,6 +56,7 @@ export function ChessBoardView({
   onMove,
   isViewingHistory = false,
   arrows,
+  animationDurationMs = 180,
   boardId = 'rookzen-board',
 }: ChessBoardViewProps) {
   const [selectedSquare, setSelectedSquare] = useState<string | null>(null);
@@ -52,6 +65,7 @@ export function ChessBoardView({
     to: string;
     color: Color;
   } | null>(null);
+  const [captureBurstKey, setCaptureBurstKey] = useState<number>(0);
 
   const chess = useMemo(() => {
     try {
@@ -79,6 +93,13 @@ export function ChessBoardView({
     setSelectedSquare(null);
   }, [fen, isViewingHistory]);
 
+  // Trigger subtle GPU capture burst ring when a capture move lands
+  useEffect(() => {
+    if (lastMove?.captured) {
+      setCaptureBurstKey((k) => k + 1);
+    }
+  }, [lastMove?.from, lastMove?.to, lastMove?.captured]);
+
   const legalTargets = useMemo(() => {
     if (!selectedSquare || !isMyTurn) return new Map<string, boolean>();
     const map = new Map<string, boolean>();
@@ -97,6 +118,16 @@ export function ChessBoardView({
     if (!chess.inCheck()) return null;
     return findKingSquare(chess, turn);
   }, [chess, turn]);
+
+  const checkCoords = useMemo(() => {
+    if (!checkSquare) return null;
+    return squareToPercent(checkSquare, orientation);
+  }, [checkSquare, orientation]);
+
+  const captureCoords = useMemo(() => {
+    if (!lastMove?.captured) return null;
+    return squareToPercent(lastMove.to, orientation);
+  }, [lastMove, orientation]);
 
   const attemptMove = useCallback(
     (from: string, to: string): boolean => {
@@ -128,7 +159,7 @@ export function ChessBoardView({
           promotion: isPawnPromo ? 'q' : undefined,
         });
         setSelectedSquare(null);
-        return false; // Snap back visually until opponent moves; highlighted in blue
+        return false;
       }
 
       return false;
@@ -140,7 +171,6 @@ export function ChessBoardView({
     ({ square }: { square: string }) => {
       if (isViewingHistory || playableColor === null) return;
 
-      // Clear existing premove if clicking empty/own while premove active on same square
       if (premove && !selectedSquare && square === premove.to) {
         onPremoveChange?.(null);
         return;
@@ -163,7 +193,6 @@ export function ChessBoardView({
         }
       }
 
-      // Select piece if it belongs to playable color
       if (
         piece &&
         (playableColor === 'both' ? piece.color === turn : piece.color === playableColor)
@@ -257,7 +286,7 @@ export function ChessBoardView({
         {turnAnnouncement}
       </div>
       <div
-        className="w-full h-full overflow-hidden rounded-[8px] border border-line-strong"
+        className="rz-board-frame relative w-full h-full overflow-hidden rounded-[10px] border border-line-strong"
         role="region"
         aria-label={`Chessboard, ${orientation} side at bottom`}
       >
@@ -271,7 +300,7 @@ export function ChessBoardView({
             allowDrawingArrows: true,
             clearArrowsOnClick: true,
             arrows: arrows ?? [],
-            animationDurationInMs: 140,
+            animationDurationInMs: animationDurationMs,
             lightSquareStyle: { backgroundColor: 'var(--rz-sq-light)' },
             darkSquareStyle: { backgroundColor: 'var(--rz-sq-dark)' },
             squareStyles,
@@ -283,6 +312,39 @@ export function ChessBoardView({
             },
           }}
         />
+
+        {/* Subtle GPU check pulse ring on checked king */}
+        {checkCoords && (
+          <div
+            aria-hidden="true"
+            style={{
+              left: `${checkCoords.x - 6.25}%`,
+              top: `${checkCoords.y - 6.25}%`,
+              width: '12.5%',
+              height: '12.5%',
+            }}
+            className="pointer-events-none absolute z-[12] flex items-center justify-center"
+          >
+            <span className="rz-anim-check h-[86%] w-[86%] rounded-full border-2 border-[#e05d53]/85" />
+          </div>
+        )}
+
+        {/* Capture burst ring on destination square */}
+        {captureCoords && captureBurstKey > 0 && (
+          <div
+            key={captureBurstKey}
+            aria-hidden="true"
+            style={{
+              left: `${captureCoords.x - 6.25}%`,
+              top: `${captureCoords.y - 6.25}%`,
+              width: '12.5%',
+              height: '12.5%',
+            }}
+            className="pointer-events-none absolute z-[12] flex items-center justify-center"
+          >
+            <span className="rz-anim-capture h-[78%] w-[78%] rounded-full border-2 border-gold" />
+          </div>
+        )}
       </div>
 
       {pendingPromotion && (

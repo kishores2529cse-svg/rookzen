@@ -188,7 +188,17 @@ export function OnlineGamePage() {
           setPremove(null);
           setResignConfirm(false);
           setSummaryOpen(true);
-          playChessSound('gameEnd', soundEnabled);
+          const uid = useAuthStore.getState().user?.id;
+          const mySide =
+            uid && snap.white.userId === uid
+              ? 'w'
+              : uid && snap.black.userId === uid
+                ? 'b'
+                : null;
+          const won =
+            (mySide === 'w' && snap.result === '1-0') ||
+            (mySide === 'b' && snap.result === '0-1');
+          playChessSound(won ? 'win' : 'gameEnd', soundEnabled);
         };
 
         const onPresence = (data: {
@@ -537,9 +547,14 @@ export function OnlineGamePage() {
         ? {
             from: moves[viewPly - 1].uci.slice(0, 2),
             to: moves[viewPly - 1].uci.slice(2, 4),
+            captured: moves[viewPly - 1].san.includes('x'),
           }
         : snapshot.lastMove
-          ? { from: snapshot.lastMove.from, to: snapshot.lastMove.to }
+          ? {
+              from: snapshot.lastMove.from,
+              to: snapshot.lastMove.to,
+              captured: snapshot.lastMove.san.includes('x'),
+            }
           : null;
 
   const captured = computeCapturedPieces(displayedFen);
@@ -1007,6 +1022,8 @@ export function OnlineGamePage() {
             isBot: snapshot.black.isBot,
             avatarUrl: snapshot.black.avatarUrl,
           }}
+          playerColor={myColor}
+          shareUrl={window.location.href}
           analysis={analysis}
           analyzing={analyzing}
           onClose={() => setSummaryOpen(false)}

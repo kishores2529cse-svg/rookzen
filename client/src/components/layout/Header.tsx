@@ -1,7 +1,14 @@
 import { useState } from 'react';
 import { Link, NavLink } from 'react-router';
-import { Menu, Moon, Sun, Volume2, VolumeX, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
 import { Logo } from './Logo';
+import {
+  EngineCitadelIcon,
+  OnlineArenaIcon,
+  SoundOffIcon,
+  SoundOnIcon,
+  ThemeCycleIcon,
+} from './NavIcons';
 import { usePrefsStore } from '../../stores/usePrefsStore';
 import { useAuthStore } from '../../stores/useAuthStore';
 
@@ -25,10 +32,16 @@ export function Header() {
           </Link>
           <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
             <NavLink to="/match" className={navLinkClass}>
-              Play online
+              <span className="inline-flex items-center gap-2">
+                <OnlineArenaIcon className="w-[16px] h-[16px] text-accent" />
+                Play online
+              </span>
             </NavLink>
             <NavLink to="/play" className={navLinkClass}>
-              Computer
+              <span className="inline-flex items-center gap-2">
+                <EngineCitadelIcon className="w-[16px] h-[16px] text-gold" />
+                Computer
+              </span>
             </NavLink>
           </nav>
         </div>
@@ -42,9 +55,9 @@ export function Header() {
             className="rz-btn-ghost flex h-9 w-9 items-center justify-center rounded-[8px]"
           >
             {soundEnabled ? (
-              <Volume2 className="w-[17px] h-[17px]" strokeWidth={1.5} />
+              <SoundOnIcon className="w-[17px] h-[17px]" />
             ) : (
-              <VolumeX className="w-[17px] h-[17px]" strokeWidth={1.5} />
+              <SoundOffIcon className="w-[17px] h-[17px]" />
             )}
           </button>
 
@@ -55,11 +68,7 @@ export function Header() {
             title={theme === 'dark' ? 'Light theme' : 'Dark theme'}
             className="rz-btn-ghost flex h-9 w-9 items-center justify-center rounded-[8px]"
           >
-            {theme === 'dark' ? (
-              <Sun className="w-[17px] h-[17px]" strokeWidth={1.5} />
-            ) : (
-              <Moon className="w-[17px] h-[17px]" strokeWidth={1.5} />
-            )}
+            <ThemeCycleIcon dark={theme === 'dark'} className="w-[17px] h-[17px]" />
           </button>
 
           {user && (
