@@ -159,7 +159,7 @@ export function InviteShareButton({
         ref={buttonRef}
         type="button"
         onClick={() => void handleShareClick()}
-        aria-label="Share invite link"
+        aria-label="Share invite"
         aria-haspopup={canUseWebShare ? undefined : 'menu'}
         aria-expanded={canUseWebShare ? undefined : menuOpen}
         aria-controls={!canUseWebShare && menuOpen ? menuId : undefined}
