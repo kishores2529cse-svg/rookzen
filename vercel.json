@@ -6,11 +6,11 @@
   "rewrites": [
     {
       "source": "/api/:path*",
-      "destination": "https://rookzen-api.onrender.com/api/:path*"
+      "destination": "https://rookzen-server.onrender.com/api/:path*"
     },
     {
       "source": "/health",
-      "destination": "https://rookzen-api.onrender.com/health"
+      "destination": "https://rookzen-server.onrender.com/health"
     },
     {
       "source": "/((?!assets/|icons/|images/|stockfish/|favicon\\.png|favicon\\.svg|logo\\.webp|robots\\.txt|sitemap\\.xml|manifest\\.webmanifest|sw\\.js|workbox-[^/]+\\.js).*)",
