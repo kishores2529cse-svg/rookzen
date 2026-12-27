@@ -39,6 +39,7 @@ import { MoveList } from '../components/chess/MoveList';
 import { MatchSummaryModal } from '../components/chess/MatchSummaryModal';
 import { ReviewBanner } from '../components/chess/ReviewBanner';
 import { GameChat } from '../components/chat/GameChat';
+import { InviteShareButton } from '../components/chess/InviteShareButton';
 import { ReportModal } from '../components/modals/ReportModal';
 import type { Socket } from 'socket.io-client';
 
@@ -56,6 +57,7 @@ export function OnlineGamePage() {
   const [notice, setNotice] = useState<string | null>(null);
   const [socketConnected, setSocketConnected] = useState(true);
   const [copiedInvite, setCopiedInvite] = useState(false);
+  const [shareError, setShareError] = useState<string | null>(null);
 
   const [orientationOverride, setOrientationOverride] = useState<Orientation | null>(null);
   const [viewPly, setViewPly] = useState<number>(0);
@@ -209,11 +211,11 @@ export function OnlineGamePage() {
           setSnapshot((prev) =>
             prev
               ? {
-                  ...prev,
-                  white: { ...prev.white, connected: data.whiteConnected },
-                  black: { ...prev.black, connected: data.blackConnected },
-                  abandonDeadlineMs: data.abandonDeadlineMs,
-                }
+                ...prev,
+                white: { ...prev.white, connected: data.whiteConnected },
+                black: { ...prev.black, connected: data.blackConnected },
+                abandonDeadlineMs: data.abandonDeadlineMs,
+              }
               : prev,
           );
         };
@@ -416,16 +418,16 @@ export function OnlineGamePage() {
       setSnapshot((prev) =>
         prev
           ? {
-              ...prev,
-              fen: optimisticFen,
-              turn: chess.turn(),
-              lastMove: {
-                from: applied.from,
-                to: applied.to,
-                san: applied.san,
-                uci: `${applied.from}${applied.to}${applied.promotion ?? ''}`,
-              },
-            }
+            ...prev,
+            fen: optimisticFen,
+            turn: chess.turn(),
+            lastMove: {
+              from: applied.from,
+              to: applied.to,
+              san: applied.san,
+              uci: `${applied.from}${applied.to}${applied.promotion ?? ''}`,
+            },
+          }
           : prev,
       );
 
@@ -545,16 +547,16 @@ export function OnlineGamePage() {
       ? null
       : viewPly < moves.length
         ? {
-            from: moves[viewPly - 1].uci.slice(0, 2),
-            to: moves[viewPly - 1].uci.slice(2, 4),
-            captured: moves[viewPly - 1].san.includes('x'),
-          }
+          from: moves[viewPly - 1].uci.slice(0, 2),
+          to: moves[viewPly - 1].uci.slice(2, 4),
+          captured: moves[viewPly - 1].san.includes('x'),
+        }
         : snapshot.lastMove
           ? {
-              from: snapshot.lastMove.from,
-              to: snapshot.lastMove.to,
-              captured: snapshot.lastMove.san.includes('x'),
-            }
+            from: snapshot.lastMove.from,
+            to: snapshot.lastMove.to,
+            captured: snapshot.lastMove.san.includes('x'),
+          }
           : null;
 
   const captured = computeCapturedPieces(displayedFen);
@@ -673,33 +675,47 @@ export function OnlineGamePage() {
           {snapshot.status === 'waiting' && inviteUrl && (
             <div className="mt-3 rz-card p-4 space-y-2.5">
               <p className="text-sm font-medium text-ink">Invite a friend to start</p>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                 <input
                   type="text"
                   readOnly
                   value={inviteUrl}
                   aria-label="Invite link"
                   onFocus={(e) => e.currentTarget.select()}
-                  className="min-w-0 flex-1 rounded-[8px] border border-line bg-deep px-3 py-2 font-mono text-xs text-ink-2"
+                  className="min-w-0 w-full sm:flex-1 rounded-[8px] border border-line bg-deep px-3 py-2 font-mono text-xs text-ink-2"
                 />
-                <button
-                  type="button"
-                  onClick={() => void handleCopyInvite()}
-                  className="rz-btn-primary inline-flex items-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-medium shrink-0"
-                >
-                  {copiedInvite ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      Copied
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
-                      Copy link
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void handleCopyInvite()}
+                    className="rz-btn-primary flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 rounded-[8px] px-3.5 py-2 text-xs font-medium shrink-0"
+                  >
+                    {copiedInvite ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" strokeWidth={1.75} />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        Copy link
+                      </>
+                    )}
+                  </button>
+                  <InviteShareButton
+                    inviteUrl={inviteUrl}
+                    timeControlLabel={snapshot.timeControl.label}
+                    copied={copiedInvite}
+                    onCopy={handleCopyInvite}
+                    onErrorChange={setShareError}
+                  />
+                </div>
               </div>
+              {shareError && (
+                <p role="alert" className="text-xs text-danger">
+                  {shareError}
+                </p>
+              )}
             </div>
           )}
         </div>
