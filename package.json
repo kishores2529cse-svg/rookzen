@@ -23,7 +23,7 @@
     "test:e2e": "playwright test"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": "24.x"
   },
   "license": "GPL-3.0-only",
   "devDependencies": {
