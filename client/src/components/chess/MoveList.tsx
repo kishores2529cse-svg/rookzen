@@ -13,6 +13,8 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const pairs = buildMovePairs(movesSan);
   const atLive = viewPly >= movesSan.length;
+  const canGoBack = viewPly > 0;
+  const canGoForward = viewPly < movesSan.length;
 
   useEffect(() => {
     if (atLive && scrollRef.current) {
@@ -20,38 +22,53 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
     }
   }, [movesSan.length, atLive]);
 
+  const navBtnClass =
+    'flex-1 h-9 inline-flex items-center justify-center rounded-[8px] border border-line-strong bg-raised text-ink transition-all duration-150 hover:border-accent/60 hover:bg-accent-soft/70 active:scale-[0.97] disabled:bg-deep/60 disabled:border-line disabled:text-ink-3 disabled:opacity-55 disabled:cursor-not-allowed';
+
   return (
-    <div className="flex flex-col h-full min-h-[120px]">
+    <div className="flex flex-col h-full min-h-[140px]">
+      <div className="flex items-center justify-between border-b border-line px-3.5 py-2 text-[11px] text-ink-3">
+        <span className="font-medium uppercase tracking-wider text-ink-2">Moves</span>
+        <span className="font-mono tabular-nums">
+          {movesSan.length === 0
+            ? 'Start'
+            : atLive
+              ? `${movesSan.length} ${movesSan.length === 1 ? 'ply' : 'plies'} · Live`
+              : `Ply ${viewPly} / ${movesSan.length}`}
+        </span>
+      </div>
+
       <div
         ref={scrollRef}
-        className="rz-scroll flex-1 overflow-y-auto px-2 py-2"
+        className="rz-scroll flex-1 overflow-y-auto px-2.5 py-2"
         role="region"
         aria-label="Move list"
       >
         {pairs.length === 0 ? (
-          <p className="px-2 py-6 text-center text-xs text-ink-3">
-            No moves yet
-          </p>
+          <div className="flex h-full min-h-[108px] flex-col items-center justify-center gap-1 px-3 text-center">
+            <p className="text-xs font-medium text-ink-2">No moves yet</p>
+            <p className="text-[11px] text-ink-3">Play a move on the board to begin</p>
+          </div>
         ) : (
-          <ol className="space-y-0.5 font-mono text-[13px] tabular-nums">
+          <ol className="space-y-1 font-mono text-[13px] tabular-nums">
             {pairs.map((pair) => {
               const whitePly = pair.number * 2 - 1;
               const blackPly = pair.number * 2;
               return (
                 <li
                   key={pair.number}
-                  className="grid grid-cols-[28px_1fr_1fr] items-center gap-1"
+                  className="grid grid-cols-[30px_1fr_1fr] items-center gap-1 rounded-[6px] even:bg-deep/35 px-0.5 py-0.5"
                 >
-                  <span className="text-right pr-1 text-[11px] text-ink-3 select-none">
+                  <span className="text-right pr-1.5 text-[11px] text-ink-3 select-none">
                     {pair.number}.
                   </span>
                   <button
                     type="button"
                     onClick={() => onSelectPly(whitePly)}
                     className={[
-                      'rounded-[5px] px-2 py-1 text-left transition-colors',
+                      'rounded-[6px] px-2.5 py-1 text-left transition-colors',
                       viewPly === whitePly
-                        ? 'bg-accent-soft text-ink font-medium'
+                        ? 'bg-accent-soft text-ink font-semibold ring-1 ring-accent/40'
                         : 'text-ink-2 hover:bg-raised hover:text-ink',
                     ].join(' ')}
                   >
@@ -62,9 +79,9 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
                       type="button"
                       onClick={() => onSelectPly(blackPly)}
                       className={[
-                        'rounded-[5px] px-2 py-1 text-left transition-colors',
+                        'rounded-[6px] px-2.5 py-1 text-left transition-colors',
                         viewPly === blackPly
-                          ? 'bg-accent-soft text-ink font-medium'
+                          ? 'bg-accent-soft text-ink font-semibold ring-1 ring-accent/40'
                           : 'text-ink-2 hover:bg-raised hover:text-ink',
                       ].join(' ')}
                     >
@@ -80,42 +97,46 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
         )}
       </div>
 
-      <div className="flex items-center justify-between gap-1 border-t border-line px-2 py-1.5">
+      <div className="flex items-center justify-between gap-1.5 border-t border-line bg-card/90 px-3 py-2.5">
         <button
           type="button"
           onClick={() => onSelectPly(0)}
-          disabled={viewPly <= 0}
+          disabled={!canGoBack}
+          title="First position (Up arrow)"
           aria-label="Go to starting position"
-          className="rz-btn-ghost flex-1 flex items-center justify-center rounded-[6px] py-1.5"
+          className={navBtnClass}
         >
-          <ChevronFirst className="w-4 h-4" strokeWidth={1.5} />
+          <ChevronFirst className="w-[18px] h-[18px]" strokeWidth={2.2} />
         </button>
         <button
           type="button"
           onClick={() => onSelectPly(Math.max(0, viewPly - 1))}
-          disabled={viewPly <= 0}
+          disabled={!canGoBack}
+          title="Previous move (Left arrow)"
           aria-label="Previous move"
-          className="rz-btn-ghost flex-1 flex items-center justify-center rounded-[6px] py-1.5"
+          className={navBtnClass}
         >
-          <ChevronLeft className="w-4 h-4" strokeWidth={1.5} />
+          <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.25} />
         </button>
         <button
           type="button"
           onClick={() => onSelectPly(Math.min(movesSan.length, viewPly + 1))}
-          disabled={viewPly >= movesSan.length}
+          disabled={!canGoForward}
+          title="Next move (Right arrow)"
           aria-label="Next move"
-          className="rz-btn-ghost flex-1 flex items-center justify-center rounded-[6px] py-1.5"
+          className={navBtnClass}
         >
-          <ChevronRight className="w-4 h-4" strokeWidth={1.5} />
+          <ChevronRight className="w-[18px] h-[18px]" strokeWidth={2.25} />
         </button>
         <button
           type="button"
           onClick={() => onSelectPly(movesSan.length)}
-          disabled={viewPly >= movesSan.length}
+          disabled={!canGoForward}
+          title="Latest move (Down arrow)"
           aria-label="Jump to latest move"
-          className="rz-btn-ghost flex-1 flex items-center justify-center rounded-[6px] py-1.5"
+          className={navBtnClass}
         >
-          <ChevronLast className="w-4 h-4" strokeWidth={1.5} />
+          <ChevronLast className="w-[18px] h-[18px]" strokeWidth={2.2} />
         </button>
       </div>
     </div>

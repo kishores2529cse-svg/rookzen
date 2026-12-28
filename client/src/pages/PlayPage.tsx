@@ -513,7 +513,7 @@ export function PlayPage() {
 
   return (
     <main className="mx-auto max-w-[1280px] px-3 sm:px-6 py-2 sm:py-3 lg:py-4">
-      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_340px] gap-3 lg:gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_400px] gap-3 lg:gap-6 items-start">
         <div className="mx-auto w-[min(100%,700px,calc(100dvh-204px))]">
           <PlayerBar {...top} />
 
@@ -563,49 +563,72 @@ export function PlayPage() {
           )}
         </div>
 
-        <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-[72px] lg:max-h-[calc(100dvh-96px)]">
-          <div className="border-b border-line p-4 space-y-3">
-            <div className="flex items-center justify-between">
-              <h1 className="text-[15px] font-medium text-ink">
-                {mode === 'computer' ? 'Play vs computer' : 'Pass and play'}
-              </h1>
-              <span className="text-[11px] font-mono text-ink-3">Offline ready</span>
+        <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-[72px] lg:h-[min(calc(100dvh-96px),812px)]">
+          <div className="h-[2px] w-full bg-gradient-to-r from-accent/70 via-gold/60 to-accent/70 shrink-0" />
+
+          <div className="border-b border-line p-4 space-y-3.5 shrink-0">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <h1 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
+                  {mode === 'computer' ? 'Play vs computer' : 'Pass and play'}
+                </h1>
+              </div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent">
+                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+                Offline ready
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1.5 rounded-[9px] bg-deep p-1 border border-line">
+            <div className="grid grid-cols-2 gap-1.5 rounded-[10px] bg-deep p-1 border border-line">
               <button
                 type="button"
                 onClick={() => setMode('computer')}
                 className={[
-                  'inline-flex items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-medium transition-colors',
-                  mode === 'computer' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink-2',
+                  'inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-xs font-medium transition-all',
+                  mode === 'computer'
+                    ? 'bg-raised text-ink border border-line-strong/70 shadow-xs'
+                    : 'text-ink-3 hover:text-ink-2 border border-transparent',
                 ].join(' ')}
               >
-                <Cpu className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Cpu className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Computer
               </button>
               <button
                 type="button"
                 onClick={() => setMode('local')}
                 className={[
-                  'inline-flex items-center justify-center gap-1.5 rounded-[6px] py-1.5 text-xs font-medium transition-colors',
-                  mode === 'local' ? 'bg-raised text-ink' : 'text-ink-3 hover:text-ink-2',
+                  'inline-flex items-center justify-center gap-1.5 rounded-[7px] py-2 text-xs font-medium transition-all',
+                  mode === 'local'
+                    ? 'bg-raised text-ink border border-line-strong/70 shadow-xs'
+                    : 'text-ink-3 hover:text-ink-2 border border-transparent',
                 ].join(' ')}
               >
-                <Users className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Users className="w-3.5 h-3.5" strokeWidth={1.75} />
                 Local board
               </button>
             </div>
 
             {mode === 'computer' && (
-              <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs text-ink-2">
-                  <span>Stockfish level {botLevel}</span>
-                  <span className="font-mono tabular-nums text-ink-3">
-                    {currentBot.name} ({currentBot.approxRating})
+              <div className="rounded-[11px] border border-line bg-deep/80 p-3 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-8 h-8 rounded-[9px] border border-accent/35 bg-accent-soft text-accent font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                      {currentBot.name.slice(0, 2).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-ink truncate">
+                        {currentBot.name}{' '}
+                        <span className="font-normal text-ink-3">· Level {botLevel}</span>
+                      </p>
+                      <p className="text-[11px] text-ink-3 truncate">{currentBot.description}</p>
+                    </div>
+                  </div>
+                  <span className="shrink-0 rounded-[7px] border border-line-strong bg-raised px-2 py-0.5 font-mono text-[11px] font-medium tabular-nums text-gold">
+                    {currentBot.approxRating}
                   </span>
                 </div>
-                <div className="grid grid-cols-6 gap-1">
+
+                <div className="grid grid-cols-6 gap-1.5">
                   {BOT_LEVELS.map((b) => (
                     <button
                       key={b.level}
@@ -613,87 +636,99 @@ export function PlayPage() {
                       onClick={() => setBotLevel(b.level)}
                       aria-label={`Level ${b.level}: ${b.name} (${b.approxRating})`}
                       className={[
-                        'rounded-[6px] py-1.5 font-mono text-xs border transition-colors',
+                        'rounded-[7px] py-1.5 font-mono text-xs border transition-all',
                         botLevel === b.level
-                          ? 'bg-accent border-accent text-accent-ink font-medium'
-                          : 'bg-deep border-line text-ink-2 hover:border-line-strong hover:text-ink',
+                          ? 'bg-accent border-accent text-accent-ink font-semibold shadow-[0_4px_12px_-4px_rgba(24,185,120,0.6)]'
+                          : 'bg-card border-line text-ink-2 hover:border-line-strong hover:bg-raised hover:text-ink',
                       ].join(' ')}
                     >
                       {b.level}
                     </button>
                   ))}
                 </div>
-                <p className="text-[11px] text-ink-3 leading-snug">{currentBot.description}</p>
               </div>
             )}
 
-            <div className="flex items-center justify-between gap-2 pt-1">
-              <div className="flex items-center gap-1 flex-wrap">
-                {TIME_CONTROLS.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={() => {
-                      setSelectedTc(item.label);
-                      if (movesSan.length === 0) {
-                        setClockBase({
-                          whiteTimeMs: item.initialMs,
-                          blackTimeMs: item.initialMs,
-                          turnStartedAtMs: null,
-                        });
-                        setDisplayClocks({
-                          whiteTimeMs: item.initialMs,
-                          blackTimeMs: item.initialMs,
-                        });
-                      }
-                    }}
-                    className={[
-                      'rounded-[6px] px-2 py-1 font-mono text-[11px] tabular-nums border transition-colors',
-                      selectedTc === item.label
-                        ? 'bg-raised border-line-strong text-ink font-medium'
-                        : 'bg-deep border-line text-ink-3 hover:text-ink-2',
-                    ].join(' ')}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-1 flex-wrap">
+                  {TIME_CONTROLS.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setSelectedTc(item.label);
+                        if (movesSan.length === 0) {
+                          setClockBase({
+                            whiteTimeMs: item.initialMs,
+                            blackTimeMs: item.initialMs,
+                            turnStartedAtMs: null,
+                          });
+                          setDisplayClocks({
+                            whiteTimeMs: item.initialMs,
+                            blackTimeMs: item.initialMs,
+                          });
+                        }
+                      }}
+                      className={[
+                        'rounded-[7px] px-2.5 py-1 font-mono text-[11px] tabular-nums border transition-colors',
+                        selectedTc === item.label
+                          ? 'bg-accent-soft border-accent/55 text-ink font-semibold'
+                          : 'bg-deep border-line text-ink-2 hover:border-line-strong hover:text-ink',
+                      ].join(' ')}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+                <label className="inline-flex items-center gap-1.5 text-xs text-ink-2 shrink-0 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={useClock}
+                    onChange={(e) => setUseClock(e.target.checked)}
+                    className="accent-[var(--rz-accent)]"
+                  />
+                  Clock
+                </label>
               </div>
-              <label className="inline-flex items-center gap-1.5 text-[11px] text-ink-2 shrink-0 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={useClock}
-                  onChange={(e) => setUseClock(e.target.checked)}
-                  className="accent-[var(--rz-accent)]"
-                />
-                Clock
-              </label>
+
+              {mode === 'computer' && (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {(['white', 'random', 'black'] as const).map((side) => (
+                    <button
+                      key={side}
+                      type="button"
+                      onClick={() => setPlayerSideChoice(side)}
+                      className={[
+                        'inline-flex items-center justify-center gap-1.5 rounded-[7px] py-1.5 text-xs capitalize border transition-colors',
+                        playerSideChoice === side
+                          ? 'bg-raised border-line-strong text-ink font-medium'
+                          : 'bg-deep border-line text-ink-2 hover:border-line-strong hover:text-ink',
+                      ].join(' ')}
+                    >
+                      <span
+                        aria-hidden="true"
+                        className={[
+                          'h-2.5 w-2.5 rounded-full border border-line-strong',
+                          side === 'white'
+                            ? 'bg-[#f2eee6]'
+                            : side === 'black'
+                              ? 'bg-[#1a1c1e]'
+                              : 'bg-gradient-to-r from-[#f2eee6] 50% to-[#1a1c1e] 50%',
+                        ].join(' ')}
+                      />
+                      {side}
+                    </button>
+                  ))}
+                </div>
+              )}
             </div>
-
-            {mode === 'computer' && (
-              <div className="grid grid-cols-3 gap-1">
-                {(['white', 'random', 'black'] as const).map((side) => (
-                  <button
-                    key={side}
-                    type="button"
-                    onClick={() => setPlayerSideChoice(side)}
-                    className={[
-                      'rounded-[6px] py-1 text-xs capitalize border transition-colors',
-                      playerSideChoice === side
-                        ? 'bg-raised border-line-strong text-ink font-medium'
-                        : 'bg-deep border-line text-ink-3 hover:text-ink-2',
-                    ].join(' ')}
-                  >
-                    {side}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
 
-          {endState && (
-            <div className="border-b border-line bg-accent-soft px-4 py-3 flex items-center justify-between gap-2">
+          {endState ? (
+            <div className="border-b border-line bg-accent-soft px-4 py-3 flex items-center justify-between gap-2 shrink-0">
               <div>
-                <p className="text-sm font-medium text-ink">
+                <p className="text-sm font-semibold text-ink">
                   {endState.result === '1/2-1/2'
                     ? 'Draw'
                     : endState.result === '1-0'
@@ -719,9 +754,33 @@ export function PlayPage() {
                 </button>
               </div>
             </div>
+          ) : (
+            <div className="border-b border-line bg-deep/50 px-4 py-2 flex items-center justify-between text-xs shrink-0">
+              <div className="flex items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className={[
+                    'h-2 w-2 rounded-full',
+                    thinking ? 'bg-gold animate-pulse motion-reduce:animate-none' : 'bg-accent',
+                  ].join(' ')}
+                />
+                <span className="font-medium text-ink">
+                  {thinking
+                    ? `${currentBot.name} is thinking…`
+                    : movesSan.length === 0
+                      ? 'Ready to play'
+                      : turn === 'w'
+                        ? 'White to move'
+                        : 'Black to move'}
+                </span>
+              </div>
+              <span className="font-mono text-[11px] text-ink-3 tabular-nums">
+                {tc.label} · {tc.name}
+              </span>
+            </div>
           )}
 
-          <div className="flex-1 min-h-[120px] max-h-[300px] lg:max-h-none flex flex-col overflow-hidden">
+          <div className="flex-1 min-h-[210px] lg:min-h-0 flex flex-col overflow-hidden bg-deep/25">
             <MoveList
               movesSan={movesSan}
               viewPly={viewPly}
@@ -729,13 +788,13 @@ export function PlayPage() {
             />
           </div>
 
-          <div className="border-t border-line p-3 flex flex-wrap items-center gap-2">
+          <div className="border-t border-line bg-card p-3.5 flex flex-wrap items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => startNewGame()}
-              className="rz-btn-primary flex-1 inline-flex items-center justify-center gap-1.5 rounded-[8px] py-2 text-xs font-medium"
+              className="rz-btn-primary flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-[9px] text-xs font-semibold"
             >
-              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
               New game
             </button>
             <button
@@ -743,9 +802,9 @@ export function PlayPage() {
               onClick={() => setOrientation((o) => (o === 'white' ? 'black' : 'white'))}
               title="Flip board"
               aria-label="Flip board"
-              className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2"
+              className="rz-btn-secondary h-9 inline-flex items-center justify-center rounded-[9px] px-3"
             >
-              <FlipVertical2 className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <FlipVertical2 className="w-4 h-4" strokeWidth={1.75} />
             </button>
             <button
               type="button"
@@ -753,9 +812,9 @@ export function PlayPage() {
               disabled={movesSan.length === 0}
               title="Download PGN"
               aria-label="Download PGN"
-              className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2"
+              className="rz-btn-secondary h-9 inline-flex items-center justify-center rounded-[9px] px-3"
             >
-              <Download className="w-3.5 h-3.5" strokeWidth={1.5} />
+              <Download className="w-4 h-4" strokeWidth={1.75} />
             </button>
             {!endState && movesSan.length > 0 && (
               <button
@@ -768,9 +827,9 @@ export function PlayPage() {
                 }
                 title="Resign"
                 aria-label="Resign game"
-                className="rz-btn-secondary inline-flex items-center justify-center rounded-[8px] px-2.5 py-2 text-danger"
+                className="rz-btn-secondary h-9 inline-flex items-center justify-center rounded-[9px] px-3 text-danger"
               >
-                <Flag className="w-3.5 h-3.5" strokeWidth={1.5} />
+                <Flag className="w-4 h-4" strokeWidth={1.75} />
               </button>
             )}
           </div>
