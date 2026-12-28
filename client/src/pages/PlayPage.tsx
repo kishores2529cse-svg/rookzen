@@ -564,7 +564,7 @@ export function PlayPage() {
         </div>
 
         <aside className="rz-card flex flex-col overflow-hidden lg:sticky lg:top-[72px] lg:h-[min(calc(100dvh-96px),812px)]">
-          <div className="h-[2px] w-full bg-gradient-to-r from-accent/70 via-gold/60 to-accent/70 shrink-0" />
+          <div className="h-[2px] w-full bg-gradient-to-r from-gold/25 via-gold/60 to-gold/25 shrink-0" />
 
           <div className="border-b border-line p-4 space-y-3.5 shrink-0">
             <div className="flex items-center justify-between gap-2">
@@ -573,8 +573,8 @@ export function PlayPage() {
                   {mode === 'computer' ? 'Play vs computer' : 'Pass and play'}
                 </h1>
               </div>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/30 bg-accent-soft px-2.5 py-0.5 text-[11px] font-medium text-accent">
-                <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 text-[11px] font-medium text-gold">
+                <span className="h-1.5 w-1.5 rounded-full bg-gold" />
                 Offline ready
               </span>
             </div>
@@ -612,7 +612,7 @@ export function PlayPage() {
               <div className="rounded-[11px] border border-line bg-deep/80 p-3 space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span className="w-8 h-8 rounded-[9px] border border-accent/35 bg-accent-soft text-accent font-mono text-xs font-semibold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-[9px] border border-gold/35 bg-gold-soft text-gold font-mono text-xs font-semibold flex items-center justify-center shrink-0">
                       {currentBot.name.slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -636,9 +636,9 @@ export function PlayPage() {
                       onClick={() => setBotLevel(b.level)}
                       aria-label={`Level ${b.level}: ${b.name} (${b.approxRating})`}
                       className={[
-                        'rounded-[7px] py-1.5 font-mono text-xs border transition-all',
+                        'rounded-[7px] py-1.5 font-mono text-xs border transition-colors',
                         botLevel === b.level
-                          ? 'bg-accent border-accent text-accent-ink font-semibold shadow-[0_4px_12px_-4px_rgba(24,185,120,0.6)]'
+                          ? 'bg-gold-btn border-gold text-gold-btn-ink font-semibold'
                           : 'bg-card border-line text-ink-2 hover:border-line-strong hover:bg-raised hover:text-ink',
                       ].join(' ')}
                     >
@@ -673,7 +673,7 @@ export function PlayPage() {
                       className={[
                         'rounded-[7px] px-2.5 py-1 font-mono text-[11px] tabular-nums border transition-colors',
                         selectedTc === item.label
-                          ? 'bg-accent-soft border-accent/55 text-ink font-semibold'
+                          ? 'bg-gold-soft border-gold/45 text-ink font-semibold'
                           : 'bg-deep border-line text-ink-2 hover:border-line-strong hover:text-ink',
                       ].join(' ')}
                     >
@@ -686,7 +686,7 @@ export function PlayPage() {
                     type="checkbox"
                     checked={useClock}
                     onChange={(e) => setUseClock(e.target.checked)}
-                    className="accent-[var(--rz-accent)]"
+                    className="accent-[var(--rz-gold-btn)]"
                   />
                   Clock
                 </label>
@@ -726,7 +726,7 @@ export function PlayPage() {
           </div>
 
           {endState ? (
-            <div className="border-b border-line bg-accent-soft px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+            <div className="border-b border-line bg-gold-soft/75 px-4 py-3 flex items-center justify-between gap-2 shrink-0">
               <div>
                 <p className="text-sm font-semibold text-ink">
                   {endState.result === '1/2-1/2'
@@ -741,7 +741,7 @@ export function PlayPage() {
                 <button
                   type="button"
                   onClick={startReview}
-                  className="rz-btn-primary rounded-[8px] px-2.5 py-1.5 text-xs font-medium"
+                  className="rz-btn-gold rounded-[8px] px-2.5 py-1.5 text-xs font-semibold"
                 >
                   Review
                 </button>
@@ -761,7 +761,7 @@ export function PlayPage() {
                   aria-hidden="true"
                   className={[
                     'h-2 w-2 rounded-full',
-                    thinking ? 'bg-gold animate-pulse motion-reduce:animate-none' : 'bg-accent',
+                    thinking ? 'bg-gold/90' : 'bg-gold/75',
                   ].join(' ')}
                 />
                 <span className="font-medium text-ink">
@@ -792,7 +792,7 @@ export function PlayPage() {
             <button
               type="button"
               onClick={() => startNewGame()}
-              className="rz-btn-primary flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-[9px] text-xs font-semibold"
+              className="rz-btn-gold flex-1 h-9 inline-flex items-center justify-center gap-1.5 rounded-[9px] text-xs font-semibold"
             >
               <RotateCcw className="w-3.5 h-3.5" strokeWidth={1.75} />
               New game

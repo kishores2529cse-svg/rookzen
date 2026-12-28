@@ -23,7 +23,10 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
   }, [movesSan.length, atLive]);
 
   const navBtnClass =
-    'flex-1 h-9 inline-flex items-center justify-center rounded-[8px] border border-line-strong bg-raised text-ink transition-all duration-150 hover:border-accent/60 hover:bg-accent-soft/70 active:scale-[0.97] disabled:bg-deep/60 disabled:border-line disabled:text-ink-3 disabled:opacity-55 disabled:cursor-not-allowed';
+    'flex-1 h-9 inline-flex items-center justify-center rounded-[8px] border border-gold/45 bg-gold-soft text-gold transition-all duration-150 hover:border-gold/75 hover:bg-gold/25 active:scale-[0.97] disabled:bg-deep/80 disabled:border-gold/25 disabled:text-gold/50 disabled:cursor-not-allowed';
+
+  const stepBtnClass =
+    'flex-1 h-9 inline-flex items-center justify-center rounded-[8px] border border-gold/60 bg-gold-soft text-gold transition-all duration-150 hover:border-gold hover:bg-gold/25 active:scale-[0.97] disabled:bg-deep/80 disabled:border-gold/30 disabled:text-gold/60 disabled:cursor-not-allowed';
 
   return (
     <div className="flex flex-col h-full min-h-[140px]">
@@ -68,7 +71,7 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
                     className={[
                       'rounded-[6px] px-2.5 py-1 text-left transition-colors',
                       viewPly === whitePly
-                        ? 'bg-accent-soft text-ink font-semibold ring-1 ring-accent/40'
+                        ? 'bg-gold-soft text-ink font-semibold ring-1 ring-gold/45'
                         : 'text-ink-2 hover:bg-raised hover:text-ink',
                     ].join(' ')}
                   >
@@ -81,7 +84,7 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
                       className={[
                         'rounded-[6px] px-2.5 py-1 text-left transition-colors',
                         viewPly === blackPly
-                          ? 'bg-accent-soft text-ink font-semibold ring-1 ring-accent/40'
+                          ? 'bg-gold-soft text-ink font-semibold ring-1 ring-gold/45'
                           : 'text-ink-2 hover:bg-raised hover:text-ink',
                       ].join(' ')}
                     >
@@ -114,7 +117,7 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
           disabled={!canGoBack}
           title="Previous move (Left arrow)"
           aria-label="Previous move"
-          className={navBtnClass}
+          className={stepBtnClass}
         >
           <ChevronLeft className="w-[18px] h-[18px]" strokeWidth={2.25} />
         </button>
@@ -124,7 +127,7 @@ export function MoveList({ movesSan, viewPly, onSelectPly }: MoveListProps) {
           disabled={!canGoForward}
           title="Next move (Right arrow)"
           aria-label="Next move"
-          className={navBtnClass}
+          className={stepBtnClass}
         >
           <ChevronRight className="w-[18px] h-[18px]" strokeWidth={2.25} />
         </button>
