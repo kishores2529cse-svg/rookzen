@@ -31,6 +31,9 @@ const TermsPage = lazy(() =>
 const NotFoundPage = lazy(() =>
   import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
 );
+const StartGameReplicaPage = lazy(() =>
+  import('./pages/StartGameReplicaPage').then((m) => ({ default: m.StartGameReplicaPage })),
+);
 
 export function App() {
   const fetchMe = useAuthStore((s) => s.fetchMe);
@@ -61,6 +64,7 @@ export function App() {
                 <Route path="/u/:handle" element={<ProfilePage />} />
                 <Route path="/privacy" element={<PrivacyPage />} />
                 <Route path="/terms" element={<TermsPage />} />
+                <Route path="/start-game-replica" element={<StartGameReplicaPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>

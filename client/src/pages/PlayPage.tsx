@@ -126,7 +126,7 @@ export function PlayPage() {
         mode === 'local'
           ? result === '1-0' || result === '0-1'
           : (playerColor === 'w' && result === '1-0') ||
-            (playerColor === 'b' && result === '0-1');
+          (playerColor === 'b' && result === '0-1');
       playChessSound(won ? 'win' : 'gameEnd', soundEnabled);
     },
     [soundEnabled, mode, playerColor],
@@ -570,7 +570,7 @@ export function PlayPage() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <h1 className="text-[16px] font-semibold tracking-[-0.01em] text-ink">
-                  {mode === 'computer' ? 'Play vs computer' : 'Pass and play'}
+                  {mode === 'computer' ? 'Play vs Computer' : 'Pass and play'}
                 </h1>
               </div>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-gold/30 bg-gold-soft px-2.5 py-0.5 text-[11px] font-medium text-gold">

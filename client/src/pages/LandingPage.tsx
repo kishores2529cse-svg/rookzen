@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
-import { ArrowRight, Link2 } from 'lucide-react';
+import { Link } from 'react-router';
+import { Link2 } from 'lucide-react';
 import { TIME_CONTROLS, type TimeControl } from '@rookzen/shared';
 import { HeroAutoBoard } from '../components/chess/HeroAutoBoard';
+import { StartGameButtonReplica } from '../components/replica/StartGameButtonReplica';
 import { EngineCitadelIcon, OnlineArenaIcon } from '../components/layout/NavIcons';
 
 export function LandingPage() {
-  const navigate = useNavigate();
   const [selectedTc, setSelectedTc] = useState<TimeControl['label']>('5+0');
 
   useEffect(() => {
@@ -44,14 +44,11 @@ export function LandingPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-3 pt-1">
-              <button
-                type="button"
-                onClick={() => navigate(`/match?tc=${encodeURIComponent(selectedTc)}&autostart=1`)}
-                className="rz-btn-primary inline-flex h-13 items-center justify-center gap-2.5 rounded-[11px] px-7 text-[16px] font-semibold"
-              >
-                Play now
-                <ArrowRight className="w-4 h-4" strokeWidth={2} />
-              </button>
+              <div style={{ width: '248px', maxWidth: '100%' }}>
+                <StartGameButtonReplica
+                  to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=invite`}
+                />
+              </div>
 
               <Link
                 to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=invite`}
@@ -78,7 +75,7 @@ export function LandingPage() {
         aria-label="Ways to play on RookZen"
       >
         <Link
-          to={`/match?tc=${encodeURIComponent(selectedTc)}`}
+          to={`/match?tc=${encodeURIComponent(selectedTc)}&tab=quick`}
           className="rz-card group p-5 space-y-3 border-t-2 border-t-accent transition-transform duration-150 hover:-translate-y-0.5"
         >
           <div className="inline-flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent-soft text-accent">

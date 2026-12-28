@@ -1,0 +1,123 @@
+/* a.cc-button-component_08ae8e4.cc-button-primary_08ae8e4 · shown at 248 × 48 px · fonts: Chess Sans */
+
+/* Fonts */
+
+@font-face { font-display: swap; font-family: "Chess Sans"; font-style: normal; font-weight: 700; src: url("https://www.chess.com/bundles/web/fonts/chess-sans/ChessSans-Bold.woff2") format("woff2"); }
+
+@font-face { font-display: swap; font-family: "Chess Sans"; font-style: normal; font-weight: 800; src: url("https://www.chess.com/bundles/web/fonts/chess-sans/ChessSans-ExtraBold.woff2") format("woff2"); }
+
+.sp-e1 {
+  display: grid;
+  box-sizing: border-box;
+  overflow: hidden;
+  color: rgb(255, 255, 255);
+  background-image: linear-gradient(rgb(129, 182, 76) 0%, rgb(93, 153, 72) 100%);
+  font-family: "Chess Sans", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  font-style: normal;
+  font-variant: normal;
+  line-height: 19.4276px;
+  letter-spacing: normal;
+  word-spacing: 0px;
+  text-align: center;
+  text-decoration: none;
+  text-transform: none;
+  text-indent: 0px;
+  text-shadow: rgba(0, 0, 0, 0.2) 0px 1px 0px;
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: normal;
+  padding-top: 4px;
+  padding-right: 16px;
+  padding-bottom: 4px;
+  padding-left: 16px;
+  border-radius: 10px;
+  border-collapse: separate;
+  border-spacing: 0px;
+  box-shadow: color(srgb 0.698039 0.878431 0.407843 / 0.4) 0px 1px 0px 0px inset, rgb(69, 117, 60) 0px -1px 0px 0px inset, color(srgb 0.698039 0.878431 0.407843 / 0.5) 0px 2px 4px 0px inset, color(srgb 0.270588 0.458824 0.235294 / 0.5) 0px -2px 4px 0px inset, rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.1) 0px 2px 4px 0px;
+  list-style-type: disc;
+  list-style-position: outside;
+  list-style-image: none;
+  align-items: center;
+  justify-content: center;
+  gap: normal 8px;
+  grid-template-columns: 96.2125px;
+  grid-template-rows: 40px;
+  grid-auto-flow: column;
+  max-width: 100%;
+  min-height: 48px;
+  cursor: pointer;
+  user-select: auto;
+  visibility: visible;
+  pointer-events: auto;
+  text-wrap-mode: wrap;
+  text-wrap-style: auto;
+  font-feature-settings: normal;
+  font-variation-settings: normal;
+  -webkit-font-smoothing: auto;
+  text-underline-offset: auto;
+  hyphens: manual;
+  accent-color: auto;
+  writing-mode: horizontal-tb;
+  direction: ltr;
+  text-rendering: auto;
+  font-optical-sizing: auto;
+  width: 100%;
+  min-height: 48px;
+}
+
+.sp-e2 {
+  display: block;
+  box-sizing: border-box;
+  overflow: hidden;
+  white-space: nowrap;
+  text-wrap-mode: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Smaller screens, as the page lays them out */
+
+@media (max-width: 1200px) {
+  .sp-e1 {
+    grid-template-columns: none;
+    grid-template-rows: none;
+  }
+}
+
+/* Hover, focus and breakpoints from the page’s own CSS */
+
+@media (hover: hover) {
+  a:where(.cc-button-component_08ae8e4):not([disabled]):hover {
+    color: var(--textColorHover) !important;
+  }
+}
+
+a:where(.cc-button-component_08ae8e4):not([disabled]):active {
+  color: var(--textColorHover) !important;
+}
+
+@media (hover: hover) {
+  a:where(.cc-button-component_08ae8e4):not([disabled]):hover {
+    color: var(--textColorHover) !important;
+  }
+}
+
+a:where(.cc-button-component_08ae8e4):not([disabled]):active {
+  color: var(--textColorHover) !important;
+}
+
+@media (hover: hover) {
+  a:where(.cc-button-component_08ae8e4):not([disabled]):hover {
+    color: var(--textColorHover) !important;
+  }
+}
+
+a:where(.cc-button-component_08ae8e4):not([disabled]):active {
+  color: var(--textColorHover) !important;
+}
+
+/* Values those rules use */
+:root {
+  --textColorHover: #FFFFFF;
+}

@@ -5,6 +5,7 @@ import { TIME_CONTROLS, type GameSnapshot, type TimeControl } from '@rookzen/sha
 import { useAuthStore } from '../stores/useAuthStore';
 import { apiFetch } from '../lib/api';
 import { getAuthedSocket } from '../lib/socket';
+import '../components/replica/start-game-button.css';
 
 export function QuickMatchPage() {
   const [searchParams] = useSearchParams();
@@ -12,7 +13,10 @@ export function QuickMatchPage() {
   const { user, ensureGuestSession } = useAuthStore();
 
   const initialTcParam = searchParams.get('tc') as TimeControl['label'] | null;
-  const initialTab = searchParams.get('tab') === 'invite' ? 'invite' : 'quick';
+  const initialTab =
+    searchParams.get('tab') === 'quick' || searchParams.get('autostart') === '1'
+      ? 'quick'
+      : 'invite';
 
   const [tab, setTab] = useState<'quick' | 'invite'>(initialTab);
   const [selectedTc, setSelectedTc] = useState<TimeControl['label']>(
@@ -279,7 +283,7 @@ export function QuickMatchPage() {
                   setElapsedMs(0);
                   setSearching(true);
                 }}
-                className="rz-btn-primary w-full h-12 rounded-[10px] text-[15px] font-medium inline-flex items-center justify-center gap-2"
+                className="rz-btn-start-match"
               >
                 <Play className="w-4 h-4" strokeWidth={1.75} />
                 Find {selectedTc} match
@@ -322,7 +326,7 @@ export function QuickMatchPage() {
                 type="button"
                 disabled={creatingInvite}
                 onClick={() => void handleCreateInvite()}
-                className="rz-btn-primary w-full h-12 rounded-[10px] text-[15px] font-medium inline-flex items-center justify-center gap-2"
+                className="rz-btn-start-match"
               >
                 {creatingInvite ? (
                   <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.75} />

@@ -47,7 +47,7 @@ export function InstallPrompt() {
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-sm font-medium text-ink leading-tight">Install RookZen</p>
-        <p className="text-xs text-ink-3">Play vs computer offline anytime.</p>
+        <p className="text-xs text-ink-3">Play vs Computer offline anytime.</p>
       </div>
       <button
         type="button"

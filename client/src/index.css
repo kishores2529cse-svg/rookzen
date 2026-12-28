@@ -1,5 +1,21 @@
 @import "tailwindcss";
 
+@font-face {
+  font-display: swap;
+  font-family: "Chess Sans";
+  font-style: normal;
+  font-weight: 700;
+  src: url("https://www.chess.com/bundles/web/fonts/chess-sans/ChessSans-Bold.woff2") format("woff2");
+}
+
+@font-face {
+  font-display: swap;
+  font-family: "Chess Sans";
+  font-style: normal;
+  font-weight: 800;
+  src: url("https://www.chess.com/bundles/web/fonts/chess-sans/ChessSans-ExtraBold.woff2") format("woff2");
+}
+
 @theme {
   --font-sans: "Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -124,23 +140,29 @@ html.light {
 }
 
 .rz-btn-primary {
-  background-color: var(--rz-accent);
-  color: var(--rz-accent-ink);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -10px rgba(24, 185, 120, 0.55);
-  transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
-    transform 130ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 150ms cubic-bezier(0.22, 1, 0.36, 1);
+  color: rgb(255, 255, 255);
+  background-image: linear-gradient(rgb(129, 182, 76) 0%, rgb(93, 153, 72) 100%);
+  font-family: "Chess Sans", var(--font-sans), sans-serif;
+  font-weight: 600;
+  text-shadow: rgba(0, 0, 0, 0.2) 0px 1px 0px;
+  box-shadow: color(srgb 0.698039 0.878431 0.407843 / 0.4) 0px 1px 0px 0px inset,
+    rgb(69, 117, 60) 0px -1px 0px 0px inset,
+    color(srgb 0.698039 0.878431 0.407843 / 0.5) 0px 2px 4px 0px inset,
+    color(srgb 0.270588 0.458824 0.235294 / 0.5) 0px -2px 4px 0px inset,
+    rgba(0, 0, 0, 0.14) 0px 1px 2px 0px,
+    rgba(0, 0, 0, 0.1) 0px 2px 4px 0px;
+  cursor: pointer;
+  transition: filter 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .rz-btn-primary:hover:not(:disabled) {
-  background-color: var(--rz-accent-hover);
-  transform: translateY(-1px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.26), 0 12px 26px -10px rgba(24, 185, 120, 0.65);
+  filter: brightness(1.05);
 }
 .rz-btn-primary:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.985);
 }
 .rz-btn-primary:disabled {
-  opacity: 0.5;
+  opacity: 0.55;
   cursor: not-allowed;
 }
 
@@ -165,11 +187,50 @@ html.light {
   cursor: not-allowed;
 }
 
+.rz-btn-start-match {
+  display: inline-flex;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 4px 16px;
+  border-radius: 10px;
+  color: rgb(255, 255, 255);
+  background-image: linear-gradient(rgb(129, 182, 76) 0%, rgb(93, 153, 72) 100%);
+  font-family: "Chess Sans", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 19.4276px;
+  text-align: center;
+  text-shadow: rgba(0, 0, 0, 0.2) 0px 1px 0px;
+  box-shadow: color(srgb 0.698039 0.878431 0.407843 / 0.4) 0px 1px 0px 0px inset, rgb(69, 117, 60) 0px -1px 0px 0px inset, color(srgb 0.698039 0.878431 0.407843 / 0.5) 0px 2px 4px 0px inset, color(srgb 0.270588 0.458824 0.235294 / 0.5) 0px -2px 4px 0px inset, rgba(0, 0, 0, 0.14) 0px 1px 2px 0px, rgba(0, 0, 0, 0.1) 0px 2px 4px 0px;
+  cursor: pointer;
+  transition: filter 140ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rz-btn-start-match:hover:not(:disabled) {
+  filter: brightness(1.04);
+}
+.rz-btn-start-match:active:not(:disabled) {
+  transform: scale(0.99);
+}
+.rz-btn-start-match:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .rz-btn-secondary {
   background-color: var(--rz-raised);
   color: var(--rz-ink);
-  border: 1px solid var(--rz-line);
-  transition: background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+  border: 1px solid var(--rz-line-strong);
+  font-family: "Chess Sans", var(--font-sans), sans-serif;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.22),
+    0 2px 4px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transition: filter 140ms cubic-bezier(0.22, 1, 0.36, 1),
     border-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
     transform 120ms cubic-bezier(0.22, 1, 0.36, 1);
 }
